@@ -1,0 +1,52 @@
+period,year,month,days_in_month,terminal,terminal_key,terminal_name_source,terminal_kind,liquid_type,is_blended,condensate_class,measure_basis,volume_bbl,daily_average_bopd,share_of_total_pct,in_registry,source_release,publication_date,ingested_at
+2026-11-01,2026,11,30,Bonny,bonny,BONNY,terminal,blend_total,true,,daily_average_kbopd,9970200,332340,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Forcados,forcados,FORCADOS,terminal,blend_total,true,,daily_average_kbopd,9582900,319430,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Bonny,bonny,BONNY,terminal,crude_oil,true,,daily_average_kbopd,9529200,317640,18.5025,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Forcados,forcados,FORCADOS,terminal,crude_oil,true,,daily_average_kbopd,8819100,293970,17.1237,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Qua Iboe,qua_iboe,QUA IBOE,terminal,blend_total,true,,daily_average_kbopd,4973700,165790,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Qua Iboe,qua_iboe,QUA IBOE,terminal,crude_oil,true,,daily_average_kbopd,4905900,163530,9.5256,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Escravos,escravos,ESCRAVOS (Oil Terminal),terminal,blend_total,true,,daily_average_kbopd,3964500,132150,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Escravos,escravos,ESCRAVOS (Oil Terminal),terminal,crude_oil,true,,daily_average_kbopd,3846600,128220,7.4688,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Bonga,bonga,BONGA,stream,crude_oil,false,,daily_average_kbopd,3446400,114880,6.6918,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Agbami,agbami,AGBAMI,stream,condensate,false,unblended,daily_average_kbopd,2272200,75740,4.4119,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Odudu (Amenam Blend),odudu,ODUDU (AMENAM BLEND),terminal,blend_total,true,,daily_average_kbopd,1933200,64440,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Odudu (Amenam Blend),odudu,ODUDU (AMENAM BLEND),terminal,crude_oil,true,,daily_average_kbopd,1922999.9999999998,64099.99999999999,3.7338,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Erha,erha,ERHA,stream,crude_oil,false,,daily_average_kbopd,1858800,61960,3.6092,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Utapate,utapate,UTAPATE,stream,crude_oil,false,,daily_average_kbopd,1832700,61090,3.5585,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Tulja-Okwuibome,tulja_okwuibome,TULJA - OKWUIBOME,terminal,blend_total,true,,daily_average_kbopd,1740900,58030,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Tulja-Okwuibome,tulja_okwuibome,TULJA - OKWUIBOME,terminal,crude_oil,true,,daily_average_kbopd,1740900,58030,3.3802,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Brass,brass,BRASS,terminal,blend_total,true,,daily_average_kbopd,1373400,45780,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Egina,egina,EGINA,stream,crude_oil,false,,daily_average_kbopd,1327200,44240,2.577,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Nembe,nembe,NEMBE,stream,crude_oil,false,,daily_average_kbopd,1257300,41910,2.4413,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Akpo,akpo,AKPO,stream,condensate,false,unblended,daily_average_kbopd,1149600,38320,2.2321,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Brass,brass,BRASS,terminal,crude_oil,true,,daily_average_kbopd,1081500,36050,2.0999,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Cawthorne,cawthorne,CAWTHORNE,stream,crude_oil,false,,daily_average_kbopd,892800,29760,1.7335,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Ugo Ocha (Jones Creek),ugo_ocha,UGO OCHA (JONES CREEK),stream,crude_oil,false,,daily_average_kbopd,886500,29550,1.7213,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Usan,usan,USAN,stream,crude_oil,false,,daily_average_kbopd,885300,29510,1.719,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Forcados,forcados,FORCADOS,terminal,condensate,true,blended,daily_average_kbopd,763800,25460,1.483,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Bonny,bonny,BONNY,terminal,condensate,true,blended,daily_average_kbopd,441000,14700,0.8563,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Escravos,escravos,ESCRAVOS,terminal,condensate,false,unblended,daily_average_kbopd,429600,14320,0.8341,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Sea Eagle (EA),sea_eagle,SEA EAGLE (EA),stream,crude_oil,false,,daily_average_kbopd,408600,13620,0.7934,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Brass,brass,BRASS,terminal,condensate,true,blended,daily_average_kbopd,291900,9730,0.5668,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Ebok,ebok,EBOK,stream,crude_oil,false,,daily_average_kbopd,216300,7210,0.42,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Tulja-Okwuibome,tulja_okwuibome,TULJA - OKWUIBOME,terminal,condensate,false,unblended,daily_average_kbopd,192300,6410,0.3734,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Antan,antan,ANTAN,stream,crude_oil,false,,daily_average_kbopd,186900,6230,0.3629,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Abo,abo,ABO,stream,crude_oil,false,,daily_average_kbopd,172200,5740,0.3344,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Otakpipo,otakpipo,OTAKPIPO,stream,crude_oil,false,,daily_average_kbopd,136200,4540,0.2645,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Escravos,escravos,ESCRAVOS (Oil Terminal),terminal,condensate,true,blended,daily_average_kbopd,117900,3930,0.2289,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Okoro,okoro,OKORO (Ex Ima Terminal),stream,crude_oil,false,,daily_average_kbopd,110700,3690,0.2149,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Ajapa,ajapa,AJAPA,stream,condensate,false,unblended,daily_average_kbopd,93600,3120,0.1817,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Qua Iboe,qua_iboe,QUA IBOE,terminal,condensate,true,blended,daily_average_kbopd,67800,2260,0.1316,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Okwori,okwori,OKWORI,stream,crude_oil,false,,daily_average_kbopd,66300,2210,0.1287,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Ajapa,ajapa,AJAPA,stream,crude_oil,false,,daily_average_kbopd,57600,1920,0.1118,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Okono,okono,OKONO,stream,crude_oil,false,,daily_average_kbopd,31800,1060,0.0617,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Pennington,pennington,PENNINGTON,stream,crude_oil,false,,daily_average_kbopd,31200,1040,0.0606,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Oyo / Obodo,oyo,OYO / OBODO,stream,crude_oil,false,,daily_average_kbopd,21600,720,0.0419,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Odudu (Amenam Blend),odudu,ODUDU (AMENAM BLEND),terminal,condensate,true,blended,daily_average_kbopd,10200,340,0.0198,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Aje,aje,AJE,stream,blend_total,true,,daily_average_kbopd,0,0,,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Aje,aje,AJE,stream,condensate,true,blended,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Aje,aje,AJE,stream,crude_oil,true,,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Anyala Madu (CJ Blend),anyala_madu,ANYALA MADU (CJ Blend),stream,crude_oil,false,,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Ima,ima,IMA,stream,condensate,false,unblended,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Tulja-Okwuibome,tulja_okwuibome,TULJA - OKWUIBOME,terminal,condensate,true,blended,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
+2026-11-01,2026,11,30,Yoho,yoho,YOHO,stream,crude_oil,false,,daily_average_kbopd,0,0,0,true,nuprc-oil-2026-20261111-1b14a5fc,2026-11-11,2026-12-12T10:01:02.062043+00:00
