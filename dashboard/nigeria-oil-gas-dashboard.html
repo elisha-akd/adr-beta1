@@ -129,7 +129,6 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .parts { list-style: none; padding: 0; margin: 20px 0 14px; display: flex; flex-wrap: wrap; gap: 14px 44px; }
 .parts li { display: flex; flex-direction: column; }
 .parts .name { display: flex; align-items: center; gap: 7px; font-size: 13px; }
-.parts i { width: 10px; height: 10px; border-radius: 3px; }
 .parts b { font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
 .whole { flex-direction: row; gap: 3px; padding: 10px; margin: 0 0 4px; }
 .whole div { height: 14px; min-width: 4px; flex-basis: 0; border-radius: 5px; }
@@ -138,9 +137,10 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .ring { flex: 1 1 0; max-width: 340px; align-self: stretch; justify-content: center; align-items: center; margin: 0; padding: 16px; }
 .plot.ring svg { width: 100%; max-width: 230px; height: auto; }
 .pie .parts { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 12px; margin: 14px 0 0; }
-/* Grid behind the gas-by-use bar: each column is 10% */
-.whole { --rows: linear-gradient(var(--grid) 1px, transparent 0); --columns: linear-gradient(to right, var(--grid) 1px, transparent 0); }
-.plot.whole { background: var(--rows) 0 5px / 100% 12px, var(--columns) 0 0 / 10% 100% content-box border-box, var(--page); }
+/* A pie in a full-width card has room to lay its labels out in columns */
+.wide .pie { justify-content: flex-start; }
+.wide .pie > :last-child { flex: 2 1 0; min-width: 0; }
+.wide .pie .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 48px; margin-top: 24px; }
 /* The slice colour, deepened a little so the words stay readable */
 .pie .name, .pie .parts b { color: color-mix(in srgb, var(--c) 72%, var(--ink)); }
 /* Name on top, then the share on the left and the volume on the right */
@@ -778,26 +778,8 @@ window.DOCS = {
   const changeLine = ch => ch ? h('p', { class: 'change' }, changeMark(ch), ` from ${chosen().compare}`)
     : h('p', { class: 'change' }, 'No earlier period to compare');
 
-  // One whole split into parts, in the same colours as the chart of gas uses
-  function splitCard(chart) {
-    const gas = chosen().cards.find(c => c.id === 'gas').by_month[state.to], { period, parts } = chosen().gas_split[state.to];
-    const uses = SECTIONS.flatMap(g => g.charts).find(c => c.id === 'gas_uses').panels[0];
-    const color = p => `var(${uses.colors[uses.keys.indexOf(p.series)]})`;
-    return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
-      h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
-        sourceIcon(chart.title, ['gas', ...uses.keys])),
-      h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change),
-      h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
-        h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
-        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`)))),
-      h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
-        h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
-  }
-
-  // A few parts of one total, for the same period as the number cards
-  function pieBody(chart) {
-    const { total: whole, parts } = chosen().liquids_split[state.to], { keys, colors } = chart.panels[0];
-    const color = p => `var(${colors[keys.indexOf(p.series)]})`;
+  // A pie of parts of one total, and its labels in the same colours
+  function ring(parts, color) {
     const svg = s('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
     let start = 0;
     for (const p of parts) {
@@ -808,11 +790,32 @@ window.DOCS = {
       s('title', {}, slice).textContent = `${series[p.series].label}: ${number(p.share, 1)}%`;
       start += p.share;
     }
-    return h('div', { class: 'pie' },
-      h('div', { class: 'plot ring' }, svg),
-      h('div', {}, h('p', { class: 'muted' }, 'Total'), h('p', { class: 'figure' }, number(whole), h('small', {}, ' kbd')), h('ul', { class: 'parts' }, ...parts.map(p => h('li', { style: `--c:${color(p)}` },
-        h('span', { class: 'name' }, series[p.series].label),
-        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'volume' }, number(p.value), h('small', {}, ' kbd')))))));
+    return h('div', { class: 'plot ring' }, svg);
+  }
+  const partList = (parts, color, unit) => h('ul', { class: 'parts' }, ...parts.map(p => h('li', { style: `--c:${color(p)}` },
+    h('span', { class: 'name' }, series[p.series].label),
+    h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'volume' }, number(p.value), h('small', {}, ` ${unit}`)))));
+  const totalFigure = (value, unit) => [h('p', { class: 'muted' }, 'Total'), h('p', { class: 'figure' }, number(value), h('small', {}, ` ${unit}`))];
+
+  // Gas output split by use, in the same colours as the chart of gas uses
+  function splitCard(chart) {
+    const gas = chosen().cards.find(c => c.id === 'gas').by_month[state.to], { period, parts } = chosen().gas_split[state.to];
+    const uses = SECTIONS.flatMap(g => g.charts).find(c => c.id === 'gas_uses').panels[0];
+    const color = p => `var(${uses.colors[uses.keys.indexOf(p.series)]})`;
+    return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
+      h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
+        sourceIcon(chart.title, ['gas', ...uses.keys])),
+      h('div', { class: 'pie' }, ring(parts, color),
+        h('div', {}, ...totalFigure(gas.value, 'mmscfd'), changeLine(gas.change), partList(parts, color, 'mmscfd'))),
+      h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
+        h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
+  }
+
+  // Crude and condensate, for the same period as the number cards
+  function pieBody(chart) {
+    const { total: whole, parts } = chosen().liquids_split[state.to], { keys, colors } = chart.panels[0];
+    const color = p => `var(${colors[keys.indexOf(p.series)]})`;
+    return h('div', { class: 'pie' }, ring(parts, color), h('div', {}, ...totalFigure(whole, 'kbd'), partList(parts, color, 'kbd')));
   }
 
   // The figures at the top: three lead, and related ones sit inside the card they belong to
