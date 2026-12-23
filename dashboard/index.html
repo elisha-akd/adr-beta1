@@ -15,7 +15,11 @@
   </div>
   <nav id="views" aria-label="Pages"></nav>
   <div class="side-foot">
-    <button class="item" id="theme" type="button"></button>
+    <div class="foot-row">
+      <button class="item" id="settings" type="button" title="Settings"></button>
+      <button class="item" id="theme" type="button" title="Theme" aria-label="Theme" aria-expanded="false" aria-controls="theme-menu"></button>
+    </div>
+    <div class="theme-menu" id="theme-menu" role="group" aria-label="Theme" hidden></div>
     <div class="item profile" id="profile"></div>
   </div>
 </aside>
