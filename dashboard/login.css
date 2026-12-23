@@ -1,7 +1,7 @@
 .login-page { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; }
 .login-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
 .login-page svg:not(.login-symbols) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.login-main { width: 100%; max-width: 1040px; padding: 72px 40px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 80px; align-items: center; }
+.login-main { width: 100%; max-width: 900px; padding: 72px 40px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 64px; align-items: center; }
 .login-access { min-width: 0; }
 .login-form label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 9px; }
 .login-form input { display: block; width: 100%; height: 46px; padding: 0 13px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -22,8 +22,13 @@
 .login-input-lock { position: absolute; top: 14px; left: 13px; color: var(--ink-2); pointer-events: none; }
 #password-toggle { position: absolute; top: 6px; right: 6px; }
 .login-error { color: var(--down); font-size: 12px; margin-top: 9px; }
-.login-illustration { display: block; width: 100%; height: auto; }
-@media (max-width: 740px) {
-  .login-main { max-width: 440px; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 80px 28px 40px; }
-  .login-illustration { grid-row: 1; max-width: 300px; justify-self: center; }
+.login-illustration { display: block; width: 100%; max-width: 320px; height: auto; justify-self: center; animation: login-float 6s ease-in-out infinite; }
+@keyframes login-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
+@media (max-width: 740px) {
+  .login-main { max-width: 440px; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 80px 28px 40px; }
+  .login-illustration { grid-row: 1; max-width: 220px; }
+}
+@media (prefers-reduced-motion: reduce) { .login-illustration { animation: none; } }
