@@ -1,0 +1,714 @@
+// Draws the dashboard from window.RESULTS (see scripts/build_dashboard_results.py).
+// Figures are calculated in that script. This file only looks them up and draws them.
+(() => {
+  const { months, sources, series, notes, periods, news, docs, terminals } = window.RESULTS;
+  const LAST = months.length - 1;
+  const EARLIEST = 2; // first end month offered: the shortest period is three months
+  const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const UNITS = { kbd: 'Thousand barrels a day (kbd)', mmscfd: 'Million cubic feet a day (mmscfd)' };
+
+  const SECTIONS = [
+    { id: 'oil', title: 'Oil supply and refining', charts: [
+      { id: 'liquids', title: 'Crude and condensate production', sub: UNITS.kbd, pie: true,
+        panels: [{ keys: ['crude', 'unblended', 'blended'], colors: ['--c1', '--c2', '--c3'] }] },
+      { id: 'terminals', title: 'Production by terminal', terminals: true, cls: 'tall' },
+      { id: 'refining', title: 'Refinery intake and crude imports', sub: `${UNITS.kbd}, same scale`, fine: true,
+        panels: [
+          { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 105, scaleWith: ['refinery', 'imports'] },
+          { type: 'line', keys: ['imports'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] }] }] },
+    { id: 'earnings_view', title: 'Export earnings', charts: [
+      { id: 'earnings', title: 'Export volume × price = export value', sub: 'Three measures on one timeline', cls: 'wide', fine: true,
+        panels: [
+          { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 140 },
+          { type: 'line', keys: ['price'], colors: ['--c3'], height: 110 },
+          { type: 'bar', keys: ['value'], colors: ['--c3'], height: 140 }] }] },
+    { id: 'gas_view', title: 'Gas', charts: [
+      { id: 'gas_split', title: 'Gas output by use', shares: true, cls: 'wide' },
+      { id: 'gas_sources', title: 'Where gas comes from', sub: UNITS.mmscfd,
+        panels: [{ type: 'stack', keys: ['nonassociated', 'associated'], colors: ['--c2', '--c1'], height: 230, keyLines: 2 }] },
+      { id: 'gas_uses', title: 'Where gas goes', sub: UNITS.mmscfd,
+        panels: [{ type: 'stack', keys: ['gas_exports', 'domestic', 'field_use', 'flared', 'shrinkage'],
+          colors: ['--c1', '--c2', '--c3', '--c4', '--c5'], height: 230, keyLines: 2 }] },
+      { id: 'flaring', title: 'Gas flaring', sub: 'Volume, and share of gas output', cls: 'wide', split: true,
+        panels: [
+          { type: 'line', keys: ['flared'], colors: ['--c4'], height: 150 },
+          { type: 'line', keys: ['flared_share'], colors: ['--c4'], height: 150 }] }] },
+  ];
+
+  // Pages in the sidebar
+  const PAGES = [
+    { group: 'Dashboards', items: [
+      { id: 'all', title: 'Overview', icon: 'M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z' },
+      { id: 'oil', title: 'Oil supply and refining', icon: 'M10 2.5s5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 5-9 5-9z' },
+      { id: 'earnings_view', title: 'Export earnings', icon: 'M3 17h14M5 14V9.5M10 14V4M15 14V7' },
+      { id: 'gas_view', title: 'Gas', icon: 'M10 2.5c.5 3 4.5 4.7 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3 1.8-4 .5 1.3 1.2 1.8 1.7 1.8.6-2 .2-4.5 1-6.8z' }] },
+    { group: 'Reference', items: [
+      { id: 'news', title: 'News', icon: 'M3 4h11v12H4.5A1.5 1.5 0 0 1 3 14.5zM14 8h3v6.5a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13h3', page: newsPage },
+      { id: 'docs', title: 'Documentation', page: docsPage, icon: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M7.5 10h5M7.5 13h5' }] },
+  ];
+  const PAGE = Object.fromEntries(PAGES.flatMap(g => g.items).map(p => [p.id, p]));
+
+  const KPI_KEYS = { value: ['exports', 'price', 'value'] }; // cards calculated from more than one series
+
+  const PER_PAGE = 5;
+
+  const state = { tab: 'insights', page: 0, span: 12, from: LAST - 11, to: LAST, view: 'all', hover: null, tables: new Set() };
+  const chosen = () => periods.find(p => p.months === state.span); // results for the chosen length of period
+  const $ = id => document.getElementById(id);
+
+  // --- Helpers ------------------------------------------------------------
+  function h(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    e.append(...kids.filter(k => k != null));
+    return e;
+  }
+  function s(tag, attrs, parent) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.append(e);
+    return e;
+  }
+  const name = i => `${NAMES[+months[i].slice(5) - 1]} ${months[i].slice(0, 4)}`;
+  const number = (v, d = 0) => v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  function amount(v, unit, d) {
+    if (v == null) return 'Not published';
+    if (unit === 'US$bn') return `$${number(v, d)}bn`;
+    if (unit === 'US$/bbl') return `$${number(v, d)}`;
+    if (unit === '%') return `${number(v, d)}%`;
+    return `${number(v, d)} ${unit}`;
+  }
+  const show = (key, i) => amount(series[key].values[i], series[key].unit, series[key].decimals);
+  const at = (key, i) => series[key].values[i];
+  const total = (keys, i) => keys.some(k => at(k, i) == null) ? null : keys.reduce((t, k) => t + at(k, i), 0);
+  const noteFor = (keys, i) => keys.map(k => (notes[months[i]] || {})[k]).find(Boolean);
+  function latest(keys) {
+    for (let i = state.to; i >= state.from; i--) if (keys.every(k => at(k, i) != null)) return i;
+    return state.to;
+  }
+  const mainKeys = panel => panel.keys.filter(k => k !== 'exports_3m');
+  function niceStep(max, count) {
+    const raw = max / count, p = 10 ** Math.floor(Math.log10(raw));
+    return [1, 2, 2.5, 5, 10].map(m => m * p).find(x => x >= raw);
+  }
+
+  // Months that get a vertical grid line: as many as fit, always on whole quarters or years
+  function gridMonths(most) {
+    const all = [...Array(state.to - state.from + 1).keys()].map(i => i + state.from);
+    for (const every of [1, 3, 6, 12]) {
+      const some = all.filter(i => (+months[i].slice(5) - 1) % every === 0);
+      if (some.length <= most || every === 12) return some;
+    }
+  }
+
+  // A month's position, and evenly spaced points on the way to the next month
+  const fractions = (i, parts) => [...Array(i < state.to ? parts : 1).keys()].map(j => i + j / parts);
+
+  // --- Chart panel --------------------------------------------------------
+  function drawPanel(box, panel, chart, isLast) {
+    const { from, to } = state, n = to - from + 1;
+    const unit = series[panel.keys[0]].unit;
+    const key = h('div', { class: 'key', style: panel.keyLines ? `min-height:${18 * panel.keyLines}px;align-content:flex-start` : '' });
+    const width = Math.max(box.clientWidth, 220), labelled = isLast || chart.split;
+    const top = 18, pad = 8, bottom = pad + (labelled ? 21 : 1); // pad: space between zero and the edge of the box
+    const left = 46, right = 1, inset = 6, height = panel.height + 16, base = height - bottom;
+    const band = (width - left - right - 2 * inset) / n;
+    const x = i => left + inset + band * (i - from + .5);
+
+    const range = [...Array(n).keys()].map(i => i + from);
+    let max = 0;
+    for (const i of range) {
+      if (panel.type === 'stack') max = Math.max(max, total(panel.keys, i) || 0);
+      else for (const k of panel.scaleWith || panel.keys) max = Math.max(max, at(k, i) || 0);
+    }
+    const step = niceStep(max || 1, chart.fine ? Math.round((base - top) / 22) : panel.height < 130 ? 2 : 4), ceiling = Math.ceil((max || 1) / step) * step;
+    const y = v => base - (v / ceiling) * (base - top);
+
+    const label = `${panel.keys.map(k => series[k].label).join(', ')}, ${name(from)} to ${name(to)}. Use the arrow keys to read each month.`;
+    const svg = s('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', 'aria-label': label, tabindex: 0 });
+    s('rect', { x: left, y: .5, width: width - left - right, height: base + pad - .5, rx: 8, class: 'frame' }, svg);
+    const parts = band > 60 ? Math.min(4, Math.ceil(band / 45)) : 1; // wide months get lines in between
+    for (const i of gridMonths((width - left) / 20).flatMap(m => fractions(m, parts))) s('line', { x1: x(i), x2: x(i), y1: 1, y2: base + pad, stroke: 'var(--grid)' }, svg);
+    // A line halfway between the labelled ones
+    for (let v = step / 2; v < ceiling; v += step) s('line', { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: 'var(--grid)' }, svg);
+    for (let v = 0; v <= ceiling + step / 1e3; v += step) {
+      s('line', { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: `var(${v ? '--grid' : '--axis'})` }, svg);
+      const t = s('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg);
+      const d = step % 1 ? (step * 10 % 1 ? 2 : 1) : 0;
+      t.textContent = unit.startsWith('US$') ? `$${number(v, d)}${unit === 'US$bn' ? 'bn' : ''}` : unit === '%' ? `${number(v, d)}%` : number(v, d);
+    }
+    if (labelled) {
+      const every = n > 18 ? 12 : n > 8 ? 3 : 1;
+      for (const i of range) {
+        const m = +months[i].slice(5) - 1;
+        if (m % every) continue;
+        const t = s('text', { x: x(i), y: height - 4, 'text-anchor': 'middle' }, svg);
+        t.textContent = every === 12 ? months[i].slice(0, 4) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
+      }
+    }
+
+    // Runs of months with data, so gaps stay gaps
+    const runs = keys => range.reduce((out, i) => {
+      if (keys.some(k => at(k, i) == null)) out.push([]);
+      else out[out.length - 1].push(i);
+      return out;
+    }, [[]]).filter(r => r.length);
+    const path = pts => pts.map(([a, b], j) => `${j ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join('');
+
+    function line(k, color, wash) {
+      for (const run of runs([k])) {
+        const pts = run.map(i => [x(i), y(at(k, i))]);
+        if (wash) s('path', { d: `${path(pts)}L${pts.at(-1)[0]},${base}L${pts[0][0]},${base}Z`, fill: `var(${color})`, opacity: .1 }, svg);
+        s('path', { d: path(pts), fill: 'none', stroke: `var(${color})`, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+        if (run.includes(latest([k]))) s('circle', { cx: pts.at(-1)[0], cy: pts.at(-1)[1], r: 4, fill: `var(${color})`, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+      }
+    }
+    if (panel.type === 'line') line(panel.keys[0], panel.colors[0], true);
+    if (panel.type === 'bar') {
+      const w = Math.max(Math.min(band - 2, 24), 1.5), k = panel.keys[0];
+      for (const i of range) {
+        const yy = y(at(k, i)), r = Math.min(4, w / 2, base - yy);
+        s('path', { d: `M${x(i) - w / 2},${base}V${yy + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${base}Z`,
+          fill: `var(${panel.colors[0]})`, opacity: panel.keys[1] ? .35 : .85 }, svg);
+      }
+      if (panel.keys[1]) line(panel.keys[1], panel.colors[1]);
+    }
+    if (panel.type === 'stack') {
+      for (const run of runs(panel.keys)) {
+        const floor = run.map(() => 0);
+        panel.keys.forEach((k, j) => {
+          const low = run.map((i, a) => [x(i), y(floor[a])]);
+          run.forEach((i, a) => { floor[a] += at(k, i); });
+          const high = run.map((i, a) => [x(i), y(floor[a])]);
+          s('path', { d: `${path(high)}${path([...low].reverse()).replace('M', 'L')}Z`, fill: `var(${panel.colors[j]})`, opacity: .85 }, svg);
+          if (j < panel.keys.length - 1) s('path', { d: path(high), fill: 'none', stroke: 'var(--surface)', 'stroke-width': 1.5 }, svg);
+        });
+      }
+    }
+    for (const i of range) {
+      if (!noteFor(panel.keys, i)) continue;
+      s('path', { d: `M${x(i)},5l3,3l-3,3l-3,-3Z`, fill: 'var(--surface)', stroke: 'var(--ink-2)', 'stroke-width': 1.2 }, svg);
+    }
+    const cross = s('line', { y1: 1, y2: base + pad, stroke: 'var(--ink-2)', 'stroke-width': 1, visibility: 'hidden' }, svg);
+
+    // Hover and keyboard share one path, and every chart follows it
+    const pick = e => {
+      const r = svg.getBoundingClientRect();
+      const i = from + Math.floor(((e.clientX - r.left) * width / r.width - left - inset) / band);
+      setHover(Math.max(from, Math.min(to, i)), chart, e.clientX, e.clientY);
+    };
+    svg.addEventListener('pointermove', pick);
+    svg.addEventListener('pointerdown', pick);
+    svg.addEventListener('pointerleave', () => setHover(null));
+    svg.addEventListener('blur', () => setHover(null));
+    svg.addEventListener('keydown', e => {
+      const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      const i = Math.max(from, Math.min(to, (state.hover ?? to + 1) + move)), r = svg.getBoundingClientRect();
+      setHover(i, chart, r.left + x(i) * r.width / width, r.top + 40);
+    });
+    box.append(key, svg);
+
+    return i => {
+      const j = i ?? latest(mainKeys(panel));
+      cross.setAttribute('visibility', i == null ? 'hidden' : 'visible');
+      if (i != null) { cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); }
+      key.replaceChildren(...panel.keys.map((k, a) => h('span', {},
+        panel.keys.length > 1 ? h('i', { class: panel.type === 'stack' || a === 0 ? '' : 'line',
+          style: `background:var(${panel.colors[a]});${panel.type === 'bar' && a === 0 ? 'opacity:.35' : ''}` }) : null,
+        h('span', { class: panel.keys.length === 1 && chart.panels.length > 1 ? 'title' : '' }, series[k].label),
+        h('b', {}, panel.type === 'stack' && at(k, j) != null ? number(at(k, j)) : show(k, j)))));
+    };
+  }
+
+  // --- Hover --------------------------------------------------------------
+  let updaters = [];
+  function setHover(i, chart, px, py) {
+    state.hover = i;
+    updaters.forEach(u => u(i));
+    const tip = $('tip');
+    tip.className = 'tip';
+    tip.hidden = i == null;
+    if (i == null) return;
+    const rows = chart.panels.flatMap(p => {
+      const list = p.keys.map((k, a) => h('div', {}, h('i', { style: `background:var(${p.colors[a]})` }), h('b', {}, show(k, i)), series[k].label));
+      const sum = p.type === 'stack' ? total(p.keys, i) : null;
+      if (sum != null) list.push(h('div', {}, h('i', {}), h('b', {}, amount(sum, series[p.keys[0]].unit, 0)), 'Total'));
+      return list;
+    });
+    const text = noteFor(chart.panels.flatMap(p => p.keys), i);
+    tip.replaceChildren(h('p', {}, name(i)), ...rows, ...(text ? [h('div', { class: 'caveat' }, text)] : []));
+    tip.style.left = '0';
+    const w = tip.offsetWidth, t = tip.offsetHeight;
+    tip.style.left = `${px + 16 + w > innerWidth ? Math.max(4, px - w - 16) : px + 16}px`;
+    tip.style.top = `${Math.max(4, Math.min(py + 12, innerHeight - t - 8))}px`;
+  }
+
+  // --- Source icon ---------------------------------------------------------
+  function sourceIcon(title, keys, terminalMonth) {
+    const used = terminalMonth ? [terminals.source] : [...new Set(keys.flatMap(k => series[k].sources))];
+    const details = used.map(id => {
+      // Name the measures only when a card draws on more than one source
+      const mine = keys.filter(k => series[k].sources.length === 1 && series[k].sources[0] === id);
+      const last = Math.max(...Object.values(series).filter(v => v.sources[0] === id && v.sources.length === 1)
+        .map(v => v.values.findLastIndex(x => x != null)));
+      return { ...sources[id], latest: terminalMonth || name(last),
+        used: used.length > 1 && mine.length ? `Used for: ${mine.map(k => series[k].label).join(', ')}` : '' };
+    });
+    const caveats = [...new Set(keys.map(k => series[k].caveat).filter(Boolean))];
+    const spoken = details.map(d => [d.publisher, d.dataset, d.used, `Latest figures ${d.latest}`, d.note].filter(Boolean).join('. ')).concat(caveats).join('. ');
+    const open = () => {
+      const tip = $('tip'), r = button.getBoundingClientRect();
+      tip.className = 'tip source';
+      tip.replaceChildren(...details.map(d => h('section', {}, h('p', {}, d.publisher), h('span', {}, d.dataset),
+        d.used ? h('span', {}, d.used) : null, h('span', {}, `Latest figures: ${d.latest}`), d.note ? h('span', {}, d.note) : null)),
+        ...(caveats.length ? [h('section', {}, h('p', {}, 'Keep in mind'), ...caveats.map(c => h('span', {}, c)))] : []));
+      tip.hidden = false;
+      tip.style.left = '0'; // measure at full width, not squeezed against the edge
+      tip.style.left = `${Math.max(8, Math.min(r.right - tip.offsetWidth, innerWidth - tip.offsetWidth - 8))}px`;
+      tip.style.top = `${r.bottom + 8 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 8 : r.bottom + 8}px`;
+    };
+    const close = () => { $('tip').hidden = true; };
+    const button = h('button', { type: 'button', class: 'info', 'aria-label': `Source for ${title}: ${spoken}`,
+      onpointerenter: open, onpointerleave: close, onfocus: open, onblur: close, onclick: open,
+      onkeydown: e => { if (e.key === 'Escape') close(); } });
+    const svg = s('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true' }, button);
+    s('circle', { cx: 8, cy: 8, r: 6.75, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3 }, svg);
+    s('path', { d: 'M8 7.4v3.6M8 5v.1', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, svg);
+    return button;
+  }
+
+  // --- Cards --------------------------------------------------------------
+  function goTo(id) {
+    const section = SECTIONS.find(g => g.charts.some(c => c.id === id));
+    if (state.view !== 'all' && state.view !== section.id) { state.view = 'all'; render(); }
+    const card = $(`chart-${id}`);
+    card.scrollIntoView({ block: 'start' });
+    card.classList.add('found');
+    setTimeout(() => card.classList.remove('found'), 1600);
+  }
+
+  function sparkline(k, size) {
+    const svg = s('svg', { viewBox: '0 0 200 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const pts = [];
+    for (let i = state.from; i <= state.to; i++) if (at(k, i) != null) pts.push([i, at(k, i)]);
+    if (!pts.length) return svg;
+    const across = i => (12 + 176 * (i - state.from) / (state.to - state.from)).toFixed(1);
+    const grid = (at, cls) => s('line', { ...at, class: cls, stroke: 'var(--grid)', 'vector-effect': 'non-scaling-stroke' }, svg);
+    for (const y of [2, 14, 26, 38]) grid({ x1: 0, x2: 200, y1: y, y2: y }, '');
+    // Larger screens get more horizontal lines
+    if (size === 'main') for (const y of [5, 8, 11, 17, 20, 23, 29, 32, 35]) grid({ x1: 0, x2: 200, y1: y, y2: y }, 'finer');
+    const parts = state.span === 3 && size !== 'part' ? 4 : 1; // three months alone would leave wide gaps
+    for (const i of gridMonths(size === 'part' ? 6 : 12).flatMap(m => fractions(m, parts))) grid({ x1: across(i), x2: across(i), y1: -20, y2: 60 }, '');
+    const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+    const d = pts.map(([i, v], j) => `${j ? 'L' : 'M'}${across(i)},${(38 - 36 * (v - lo) / (hi - lo || 1)).toFixed(1)}`).join('');
+    s('path', { d, fill: 'none', stroke: 'var(--c1)', 'stroke-width': 1.75, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, svg);
+    // A dot on the latest month. A line of no length stays round when the drawing is stretched.
+    s('path', { d: `M${d.split(/[ML]/).at(-1)}h.01`, class: 'dot', stroke: 'var(--c1)', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, svg);
+    return svg;
+  }
+
+  function changeMark(ch) {
+    const d = ch.unit === 'kbd' ? 0 : 1, a = +ch.amount.toFixed(d);
+    const way = a > 0 ? 'up' : a < 0 ? 'down' : '';
+    return h('b', { class: way }, way ? h('span', { 'aria-hidden': 'true' }, way === 'up' ? '▲ ' : '▼ ') : null,
+      way ? h('span', { class: 'sr' }, `${way} `) : null, `${number(Math.abs(a), d)}${ch.unit === '%' ? '%' : ` ${ch.unit}`}`);
+  }
+  const changeLine = ch => ch ? h('p', { class: 'change' }, changeMark(ch), ` from ${chosen().compare}`)
+    : h('p', { class: 'change' }, 'No earlier period to compare');
+
+  // One whole split into parts, in the same colours as the chart of gas uses
+  function splitCard(chart) {
+    const gas = chosen().cards.find(c => c.id === 'gas').by_month[state.to], { period, parts } = chosen().gas_split[state.to];
+    const uses = SECTIONS.flatMap(g => g.charts).find(c => c.id === 'gas_uses').panels[0];
+    const color = p => `var(${uses.colors[uses.keys.indexOf(p.series)]})`;
+    return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
+      h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
+        sourceIcon(chart.title, ['gas', ...uses.keys])),
+      h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change),
+      h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
+        h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
+        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`)))),
+      h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
+        h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
+  }
+
+  // A few parts of one total, for the same period as the number cards
+  function pieBody(chart) {
+    const { total: whole, parts } = chosen().liquids_split[state.to], { keys, colors } = chart.panels[0];
+    const color = p => `var(${colors[keys.indexOf(p.series)]})`;
+    const svg = s('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
+    let start = 0;
+    for (const p of parts) {
+      if (p.share <= 0) continue;
+      // pathLength 100 lets each slice use its share as its length, less a small gap
+      const slice = s('circle', { cx: 100, cy: 100, r: 80, fill: 'none', 'stroke-width': 32, pathLength: 100, transform: 'rotate(-90 100 100)',
+        'stroke-dasharray': `${Math.max(p.share - .5, .3)} 100`, 'stroke-dashoffset': -start, style: `stroke:${color(p)}` }, svg);
+      s('title', {}, slice).textContent = `${series[p.series].label}: ${number(p.share, 1)}%`;
+      start += p.share;
+    }
+    return h('div', { class: 'pie' },
+      h('div', { class: 'plot ring' }, svg),
+      h('div', {}, h('p', { class: 'muted' }, 'Total'), h('p', { class: 'figure' }, number(whole), h('small', {}, ' kbd')), h('ul', { class: 'parts' }, ...parts.map(p => h('li', { style: `--c:${color(p)}` },
+        h('span', { class: 'name' }, series[p.series].label),
+        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'volume' }, number(p.value), h('small', {}, ' kbd')))))));
+  }
+
+  // The figures at the top: three lead, and related ones sit inside the card they belong to
+  const LEADS = [
+    { id: 'crude', size: 'main', parts: ['exports', 'refinery'] },
+    { id: 'value', size: 'lead', parts: [] },
+    { id: 'gas', size: 'lead', parts: ['flared_share'] },
+  ];
+  const BASIS = { value: 'Total', flared_share: 'Share of gas output' }; // the rest are daily averages
+
+  function metric(id, size) {
+    const all = chosen().cards, c = all.find(x => x.id === id), r = c.by_month[state.to];
+    const money = c.unit === 'US$bn', bare = money || c.unit === '%';
+    const seen = series[c.spark].values.slice(state.from, state.to + 1).filter(v => v != null);
+    const late = r.period !== all[0].by_month[state.to].period; // gas can be published later than oil
+    return h('div', { class: `metric ${size}` },
+      h('div', { class: 'head' }, h('h3', {}, h('button', { type: 'button', onclick: () => goTo(c.chart) }, c.title)),
+        sourceIcon(c.title, KPI_KEYS[c.id] || [c.spark])),
+      h('p', { class: 'muted' }, `${BASIS[id] || 'Daily average'}${late ? `, ${r.period}` : ''}`),
+      h('p', { class: 'figure' }, `${money ? '$' : ''}${number(r.value, c.decimals)}${money ? 'bn' : c.unit === '%' ? '%' : ''}`,
+        bare ? null : h('small', {}, ` ${c.unit}`)),
+      changeLine(r.change),
+      h('div', { class: 'plot' }, sparkline(c.spark, size)),
+      size === 'main' ? h('p', { class: 'ends' }, h('span', {}, name(state.from)),
+        h('span', {}, `Lowest month ${number(Math.min(...seen))}, highest ${number(Math.max(...seen))}`), h('span', {}, name(state.to))) : null);
+  }
+  const leadCard = ({ id, size, parts }) => h('article', { class: `card kpi kpi-${id}` }, metric(id, size),
+    parts.length ? h('div', { class: 'parts-of' }, ...parts.map(p => metric(p, 'part'))) : null);
+
+  // Insights and news share one panel: two tabs, each split into pages
+  function feedCard() {
+    const card = h('article', { class: 'card feed' });
+    const draw = focus => {
+      const isNews = state.tab === 'news', found = chosen().insights[state.to];
+      const list = isNews ? news : found.items;
+      const pages = Math.ceil(list.length / PER_PAGE);
+      state.page = Math.min(state.page, pages - 1);
+      const tab = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-controls': 'feed-list',
+        'aria-selected': state.tab === id, tabindex: state.tab === id ? 0 : -1,
+        onclick: () => { state.tab = id; state.page = 0; draw(`#tab-${id}`); },
+        onkeydown: e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          state.tab = id === 'news' ? 'insights' : 'news'; state.page = 0; draw(`#tab-${state.tab}`);
+        } }, label);
+      const dashes = [...Array(pages).keys()].map(i => h('button', { type: 'button', id: `page-${i}`, 'aria-label': `Page ${i + 1} of ${pages}`,
+        'aria-current': i === state.page ? 'page' : 'false', onclick: () => { state.page = i; draw(`#page-${i}`); } }));
+      // At either end the arrow is switched off, so focus moves to the other one
+      const arrow = (id, step, label, d) => {
+        const to = state.page + step, off = to < 0 || to >= pages;
+        const b = h('button', { type: 'button', id, class: 'arrow', 'aria-label': label, ...(off ? { disabled: '' } : {}),
+          onclick: () => { state.page = to; draw(to + step < 0 || to + step >= pages ? `.arrow:not(#${id})` : `#${id}`); } });
+        const svg = s('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true' }, b);
+        s('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+        return b;
+      };
+      const day = d => `${+d.slice(8)} ${NAMES[+d.slice(5, 7) - 1]}`;
+      const rows = list.slice(state.page * PER_PAGE, (state.page + 1) * PER_PAGE).map(x => h('li', {}, isNews
+        ? h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' },
+          h('span', { class: 'text' }, h('span', { class: 'line' }, x.title), h('span', { class: 'muted' }, x.publisher)),
+          h('span', { class: 'side-text' }, day(x.date)), h('span', { class: 'sr' }, '(opens in a new tab)'))
+        : h('button', { type: 'button', onclick: () => goTo(x.chart) },
+          h('span', { class: 'text' }, h('span', { class: 'line' }, x.title), h('span', { class: 'muted' }, x.detail)),
+          h('span', { class: 'side-text' }, x.change ? changeMark(x.change) : ''))));
+      const saved = news.map(x => x.collected).sort().at(-1);
+      const newsMonth = `${NAMES[+news[0].date.slice(5, 7) - 1]} ${news[0].date.slice(0, 4)}`;
+      const note = isNews
+        ? state.to < LAST ? h('b', { class: 'off' }, `Headlines from ${newsMonth}, not the period you selected`)
+          : `Headlines saved ${day(saved)} ${saved.slice(0, 4)}. Not linked to the time period`
+        : found.gas_period !== found.oil_period ? `Gas figures cover ${found.gas_period}` : null; // only when gas runs behind oil
+      card.replaceChildren(
+        h('div', { class: 'head' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Insights and news' }, tab('insights', 'Insights'), tab('news', 'News')),
+          h('div', { class: 'pager', role: 'group', 'aria-label': 'Pages' },
+            arrow('page-back', -1, 'Previous page', 'M10 3.5L5.5 8l4.5 4.5'), ...dashes,
+            h('span', {}, h('b', {}, state.page + 1), ` of ${pages}`), arrow('page-next', 1, 'Next page', 'M6 3.5L10.5 8 6 12.5'))),
+        h('ol', { id: 'feed-list', role: 'tabpanel', 'aria-labelledby': `tab-${state.tab}` }, ...rows),
+        ...(note ? [h('p', { class: 'muted note' }, note)] : []));
+      if (focus) card.querySelector(focus).focus({ preventScroll: true });
+    };
+    draw();
+    return card;
+  }
+
+  function table(headings, rows) {
+    return h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Data table' }, h('table', {},
+      h('thead', {}, h('tr', {}, ...headings.map(t => h('th', t === 'Note' ? { class: 'note' } : {}, t)))),
+      h('tbody', {}, ...rows.map(r => h('tr', {}, ...r.map((v, i) => h('td', headings[i] === 'Note' ? { class: 'note' } : {}, v)))))));
+  }
+
+  function chartTable(chart) {
+    if (chart.terminals) return table(['Terminal', 'kbd', 'Share'], terminals.values.map(([t, v]) => [t, number(v, 1), terminalShare(v)]));
+    const keys = chart.panels.flatMap(p => p.keys), rows = [];
+    for (let i = state.to; i >= state.from; i--) {
+      rows.push([name(i), ...keys.map(k => at(k, i) == null ? '–' : number(at(k, i), series[k].decimals)), noteFor(keys, i) || '']);
+    }
+    return table(['Month', ...keys.map(k => `${series[k].label} (${series[k].unit})`), 'Note'], rows);
+  }
+
+  const terminalShare = v => `${number(100 * v / terminals.values.reduce((t, x) => t + x[1], 0), 1)}%`;
+
+  function terminalBody() {
+    const all = terminals.values, share = terminalShare;
+    const shown = all.slice(0, 14), rest = all.slice(14), restSum = rest.reduce((t, v) => t + v[1], 0);
+    const scale = Math.max(all[0][1], restSum);
+    const row = (label, v, cls = '') => h('div', { class: `bar ${cls}`, title: `${label}: ${number(v, 1)} kbd, ${share(v)} of the total` }, h('span', {}, label),
+      h('div', { class: 'track' }, h('div', { class: 'fill', style: `width:${96 * v / scale}%` })), h('b', {}, number(v)));
+    const place = v => 96 * v / scale, marks = [...Array(Math.floor(scale / 100) + 1).keys()].map(i => i * 100);
+    return h('div', { class: 'bars', style: `--every:${place(50)}%` }, ...shown.map(([t, v]) => row(t, v)), row(`${rest.length} other terminals`, restSum, 'rest'),
+      h('div', { class: 'bar scale', 'aria-hidden': 'true' }, h('span', {}), h('div', {}, ...marks.map(v => h('span', { style: `left:${place(v)}%` }, number(v))))));
+  }
+
+  // --- Reference pages --------------------------------------------
+  function newsPage() {
+    const day = d => `${+d.slice(8)} ${NAMES[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+    return h('article', { class: 'card feed page' }, h('ol', {}, ...news.map(x => h('li', {},
+      h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' },
+        h('span', { class: 'text' }, h('span', { class: 'line' }, x.title), h('span', { class: 'muted' }, x.publisher)),
+        h('span', { class: 'side-text' }, day(x.date)), h('span', { class: 'sr' }, '(opens in a new tab)'))))),
+      h('p', { class: 'muted note' }, `Headlines saved ${day(news.map(x => x.collected).sort().at(-1))}. Articles use their own sources, so their figures can differ from the dashboards.`));
+  }
+
+  function docsPage() {
+    const unit = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnits('Units') }, u);
+    const block = (id, title, ...body) => h('section', { id: `doc-${id}`, class: 'doc', tabindex: -1 }, h('h2', {}, title), ...body);
+    const cell = (label, cls, ...body) => h('div', { class: cls }, h('span', { class: 'cap' }, label), ...body);
+
+    const dates = news.map(x => x.date).sort(), day = d => `${+d.slice(8)} ${NAMES[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+    const tMonth = `${NAMES[+terminals.month.slice(5) - 1]} ${terminals.month.slice(0, 4)}`;
+    const sourceRows = docs.sources.map(d => {
+      const src = sources[d.id];
+      return h('article', { class: 'source-row' },
+        h('div', {}, h('h3', {}, src.dataset), h('p', { class: 'muted' }, src.publisher),
+          h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, 'Visit publisher', h('span', { 'aria-hidden': 'true' }, ' ↗'), h('span', { class: 'sr' }, ' (opens in a new tab)'))),
+        cell('Supplies', '', h('p', {}, d.supplies.map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(', ')), src.note ? h('p', { class: 'muted' }, src.note) : null),
+        cell('Covers', '', h('p', {}, d.covers), d.id === terminals.source ? h('p', { class: 'muted' }, `By terminal: ${tMonth} only`) : null),
+        cell('Unit', '', unit(d.unit)));
+    });
+    sourceRows.push(h('article', { class: 'source-row' },
+      h('div', {}, h('h3', {}, 'News articles'), h('p', { class: 'muted' }, 'Various publishers, saved list'), h('button', { type: 'button', class: 'link', onclick: () => setView('news') }, 'See the articles')),
+      cell('Supplies', '', h('p', {}, `${news.length} headlines from ${[...new Set(news.map(x => x.publisher))].join(', ')}`), h('p', { class: 'muted' }, 'Not used in any calculation')),
+      cell('Covers', '', h('p', {}, `${day(dates[0])} to ${day(dates.at(-1))}`))));
+
+    const example = e => h('article', { class: 'card sum' }, h('h3', {}, e.title), h('p', { class: 'muted' }, `Example: ${e.when}`),
+      h('div', { class: 'terms' }, ...e.terms.map((t, i) => typeof t === 'string' ? h('span', { class: 'sign' }, t)
+        : h('div', { class: i === e.terms.length - 1 ? 'term result' : 'term' }, h('span', {}, t[0]), h('b', {}, t[1])))),
+      h('p', { class: 'why' }, e.note));
+
+    const care = x => h('article', { class: 'care-row' },
+      h('h3', {}, x.marked ? h('span', { class: 'diamond', title: 'Marked on the charts' }) : null, x.issue),
+      h('div', {}, x.months ? h('p', { class: 'when' }, x.months) : null, h('p', {}, x.meaning)),
+      cell('Affects', '', h('p', {}, x.affects)));
+
+    const compare = table(['Period', 'Shows', 'Compared with', 'Why'], docs.comparisons.map(c => [c.label, c.shows, c.against || 'Nothing', c.why]));
+    compare.classList.add('compare');
+
+    const parts = [
+      ['sources', 'Data sources', h('div', { class: 'card rows' }, ...sourceRows)],
+      ['sums', 'How figures are calculated', h('div', { class: 'grid' }, ...docs.examples.map(example))],
+      ['compare', 'How periods are compared', h('div', { class: 'card' }, compare,
+        h('p', { class: 'why' }, 'If the earlier figure is below 50 kbd, the change is shown in kbd, because a percentage of a tiny number is misleading.'))],
+      ['care', 'Data to treat with care',
+        h('h3', { class: 'sub' }, 'Particular months'), h('div', { class: 'card rows' }, ...docs.care.some.map(care)),
+        h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'These months are marked on the charts.'),
+        h('h3', { class: 'sub' }, 'Every month'), h('div', { class: 'card rows' }, ...docs.care.every.map(care))],
+    ];
+    return h('div', { class: 'docs' },
+      h('div', {}, ...parts.map(([id, title, ...body]) => block(id, title, ...body))),
+      h('aside', { class: 'doc-nav' },
+        h('button', { type: 'button', class: 'units-link', onclick: () => showUnits('Units') }, h('b', {}, 'Units and measurements'), h('span', { class: 'muted' }, 'What kbd, mmscfd and every measure mean')),
+        h('nav', { 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
+          ...parts.map(([id, title]) => h('button', { type: 'button', class: 'link', onclick: () => {
+            const e = $(`doc-${id}`); e.focus({ preventScroll: true }); e.scrollIntoView();
+          } }, title)))));
+  }
+
+  // Pop-up explaining every unit and measure. The browser handles focus and Escape.
+  function showUnits(topic) {
+    const guide = window.DOCS;
+    $('units-tabs').replaceChildren(...Object.keys(guide).map(t => h('button', { type: 'button', 'aria-pressed': t === topic, onclick: () => {
+      showUnits(t); $('units-tabs').querySelector('[aria-pressed="true"]').focus();
+    } }, t)));
+    $('units-list').replaceChildren(h('dl', {}, ...guide[topic].map(x => topic === 'Units'
+      ? h('div', {}, h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2], x[3] ? h('span', { class: 'eg' }, x[3]) : null))
+      : h('div', {}, h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2])))));
+    $('units-list').scrollTop = 0;
+    if (!$('units').open) $('units').showModal();
+  }
+  $('units-close').addEventListener('click', () => $('units').close());
+  $('units').addEventListener('click', e => { if (e.target === $('units')) $('units').close(); }); // outside the box
+
+  function chartCard(chart) {
+    if (chart.shares) return { card: splitCard(chart), mount() {} };
+    const asTable = state.tables.has(chart.id);
+    const month = h('span', { class: `month ${asTable ? 'covered' : ''}` });
+    const keys = chart.terminals ? [] : chart.panels.flatMap(mainKeys);
+    const toggle = h('button', { type: 'button', onclick: () => {
+      asTable ? state.tables.delete(chart.id) : state.tables.add(chart.id);
+      render();
+      document.querySelector(`#chart-${chart.id} .tools button`).focus({ preventScroll: true });
+    } }, asTable ? 'View chart' : 'View table');
+    const tMonth = `${NAMES[+terminals.month.slice(5) - 1]} ${terminals.month.slice(0, 4)}`;
+    const card = h('article', { class: `card ${chart.cls || ''}`, id: `chart-${chart.id}` },
+      h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title),
+        h('p', { class: 'muted' }, chart.terminals ? state.to < LAST ? h('b', { class: 'off' }, `Shows ${tMonth}, not the period you selected`)
+          : `Crude and condensate, kbd. ${tMonth} only, not affected by the time period`
+          : chart.pie ? `${chosen().liquids_split[state.to].period}, daily average` : chart.sub)),
+        h('div', { class: 'tools' }, chart.terminals || chart.pie ? null : month, toggle,
+          sourceIcon(chart.title, chart.terminals ? [] : keys, chart.terminals && tMonth))));
+    // The chart always sets the size of the card. A table lies over it and scrolls, so no other card moves.
+    const body = h('div', { class: `body ${asTable ? 'covered' : ''}`, ...(asTable && { inert: '' }) });
+    card.append(h('div', { class: 'swap' }, body, asTable ? chartTable(chart) : null));
+    if (chart.terminals) {
+      body.append(terminalBody());
+      return { card, mount() {} };
+    }
+    const end = latest(keys);
+    if (chart.pie) { body.append(pieBody(chart)); return { card, mount() {} }; }
+    const holder = h('div', { class: chart.split ? 'split' : '' });
+    const boxes = chart.panels.map(() => h('div', { class: 'panel' }));
+    holder.append(...boxes);
+    body.append(holder);
+    const all = chart.panels.flatMap(p => p.keys);
+    if (months.some((m, i) => i >= state.from && i <= state.to && noteFor(all, i))) {
+      body.append(h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'Month with a data note. Hover over it to read more.'));
+    }
+    return { card, mount() { // needs the card on the page, to measure its width
+      chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart, i === chart.panels.length - 1)));
+      updaters.push(i => { month.textContent = name(i ?? end); });
+    } };
+  }
+
+  // --- Page ---------------------------------------------------------------
+  function render() {
+    updaters = [];
+    const board = $('board'), mounts = [];
+    const parts = [];
+    if (state.view === 'all') {
+      parts.push(h('section', { class: 'section top', 'aria-label': 'At a glance' },
+        h('div', { class: 'kpis' }, ...LEADS.map(leadCard)), feedCard()));
+    }
+    for (const g of SECTIONS) {
+      if (state.view !== 'all' && state.view !== g.id) continue;
+      const built = g.charts.map(chartCard);
+      mounts.push(...built);
+      parts.push(h('section', { class: 'section' }, h('h2', { class: state.view === 'all' ? '' : 'sr' }, g.title), h('div', { class: 'grid' }, ...built.map(b => b.card))));
+    }
+    const page = PAGE[state.view], timed = !page.page; // does the period change anything here?
+    if (page.page) parts.push(page.page());
+    board.replaceChildren(...parts);
+    mounts.forEach(m => m.mount());
+    setHover(null);
+
+    // Looking at the past stays obvious until the user goes back
+    const past = timed && state.to < LAST;
+    $('time').hidden = !timed;
+    $('page-title').textContent = page.title;
+    document.documentElement.classList.toggle('in-past', past);
+    document.title = `${past ? `${name(state.to)} · ` : ''}Nigeria oil and gas dashboard`;
+    $('past').replaceChildren(...(past ? [
+      h('span', {}, h('b', {}, `You are viewing the past: ${name(state.from)} to ${name(state.to)}. `), `Data is available up to ${name(LAST)}.`),
+      h('button', { type: 'button', onclick: () => { setPeriod(state.span, LAST); $('end').focus({ preventScroll: true }); } }, 'Back to latest')] : []));
+
+    $('start').textContent = `${name(state.from)} to`;
+    $('end').value = state.to;
+    drawMenu();
+    for (const b of $('presets').children) b.setAttribute('aria-pressed', +b.dataset.n === state.span);
+  }
+
+  // --- Controls -----------------------------------------------------------
+  function setPeriod(span, to) {
+    Object.assign(state, { span, to, from: Math.max(0, to - span + 1) });
+    render();
+  }
+  function setView(id) {
+    state.view = id;
+    render();
+    const top = $('board').offsetTop - $('toolbar').offsetHeight - 16; // back to the top of the new view
+    if (scrollY > top) scrollTo({ top, behavior: 'instant' });
+  }
+
+  // --- Sidebar --------------------------------------------------------------
+  function icon(d) {
+    const svg = s('svg', { viewBox: '0 0 20 20', width: 18, height: 18, 'aria-hidden': 'true' });
+    s('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+    return svg;
+  }
+  function drawMenu() {
+    const focused = document.activeElement?.dataset?.id;
+    $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, h('p', { class: 'label' }, g.group), ...g.items.map(p =>
+        h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view ? 'page' : 'false',
+          onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))))));
+    if (focused) $('views').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+  }
+
+  // Wide screens fold the sidebar down to icons; small screens slide it over the page
+  const small = matchMedia('(max-width: 900px)'), root = document.documentElement.classList;
+  function menuState() {
+    const open = small.matches ? root.contains('drawer') : !root.contains('folded');
+    $('menu').setAttribute('aria-expanded', open);
+    $('menu').setAttribute('aria-label', open ? 'Collapse menu' : 'Open menu');
+  }
+  function closeDrawer() {
+    if (!root.contains('drawer')) return;
+    root.remove('drawer'); menuState(); $('menu').focus({ preventScroll: true });
+  }
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } }
+  function recall(key) { try { return localStorage.getItem(key); } catch { return null; } }
+  $('menu').append(icon('M3 4h14v12H3zM8 4v12'));
+  if (recall('folded') === 'yes') root.add('folded');
+  $('menu').addEventListener('click', () => {
+    if (small.matches) {
+      root.toggle('drawer');
+      if (root.contains('drawer')) $('views').querySelector('[aria-current="page"]').focus({ preventScroll: true });
+    } else remember('folded', root.toggle('folded') ? 'yes' : 'no');
+    menuState();
+  });
+  $('shade').addEventListener('click', closeDrawer);
+  small.addEventListener('change', () => { root.remove('drawer'); menuState(); });
+  menuState();
+
+  // Placeholder until sign-in exists
+  $('profile').append(h('span', { class: 'avatar' }, icon('M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.8 17c.6-3 3-4.7 6.2-4.7s5.6 1.7 6.2 4.7')),
+    h('span', { class: 'label' }, h('b', {}, 'Your account'), h('span', { class: 'muted' }, 'Not signed in')));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+
+  $('presets').append(...periods.map(p =>
+    h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'present' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
+  for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, i === LAST ? `${name(i)} (latest)` : name(i)));
+  $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
+
+  const MOON = 'M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z';
+  const SUN = 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.200l1.2 1.200M14.6 14.600l1.2 1.200M4.2 15.800l1.2-1.200M14.6 5.400l1.2-1.2';
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const label = `Switch to ${t === 'dark' ? 'light' : 'dark'} mode`;
+    $('theme').replaceChildren(icon(t === 'dark' ? SUN : MOON), h('span', { class: 'label' }, label));
+    $('theme').title = label;
+    remember('theme', t);
+  }
+  setTheme(recall('theme') || 'light');
+  $('theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
+
+  let width = 0, timer;
+  new ResizeObserver(([e]) => {
+    if (Math.abs(e.contentRect.width - width) < 1) return;
+    width = e.contentRect.width;
+    clearTimeout(timer);
+    timer = setTimeout(render, 80);
+  }).observe($('board'));
+  render();
+})();
