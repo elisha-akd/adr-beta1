@@ -41,7 +41,7 @@ OUT = ROOT / "dashboard/results.js"
 EARLIEST = 2  # first end month offered, so the shortest period is always complete
 PERIODS = [(3, "3M", "a year before"), (12, "1Y", "the year before"),
            (24, "2Y", "the 2 years before"), (36, "3Y", "the 3 years before"),
-           (None, "Present", None)]
+           (None, "All", None)]
 SMALL_BASE_KBD = 50  # below this, a percentage change is too large to be useful
 
 

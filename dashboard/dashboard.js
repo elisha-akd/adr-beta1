@@ -748,7 +748,7 @@
   });
 
   $('presets').append(...periods.map(p =>
-    h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'present' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
+    h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'all-months', title: 'Every month in the data' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
   for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, i === LAST ? `${name(i)} (latest)` : name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
