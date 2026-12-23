@@ -522,7 +522,7 @@
         h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'These months are marked on the charts.'),
         h('h3', { class: 'sub' }, 'Every month'), h('div', { class: 'card rows' }, ...docs.care.every.map(care))],
     ];
-    const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Units and measurements']];
+    const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Units and terms']];
     return h('div', { class: 'docs' },
       h('div', {},
         h('nav', { class: 'card doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
@@ -535,35 +535,35 @@
 
   const unitButton = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
 
-  // Side panel in two sections: units (how things are measured), then measurements (what is measured)
+  // Side panel in two sections: units (how things are measured), then terms (words used on the dashboard)
   function unitsPanel() {
-    const { units, measurements } = window.DOCS, groups = Object.keys(measurements);
+    const { units, terms } = window.DOCS, groups = Object.keys(terms);
     // Every entry has the same layout: the term, then labelled rows
     const entry = (tag, term, ...rows) => h('article', { class: 'entry', 'data-term': term,
-      'data-search': [term, ...rows.filter(([label]) => label === 'Full name' || label === 'Meaning').map(r => r[1])].join(' ').toLowerCase() }, h(tag, {}, term),
+      'data-search': [term, ...rows.filter(([label]) => label === 'Full name' || label === 'Definition').map(r => r[1])].join(' ').toLowerCase() }, h(tag, {}, term),
       h('dl', {}, ...rows.filter(([, value]) => value).map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))));
     const section = (id, title, intro, ...body) => h('section', { id, 'aria-labelledby': `${id}-title` },
       h('div', { class: 'section-head' }, h('h3', { id: `${id}-title` }, title), h('p', {}, intro)), ...body);
     const jump = (id, title) => h('button', { type: 'button', class: 'link', onclick: () => showSection(id) }, title);
 
     return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
-      h('h2', { id: 'units-title' }, 'Units and measurements'),
-      h('input', { type: 'search', id: 'units-search', placeholder: 'Search terms', 'aria-label': 'Search units and measurements', autocomplete: 'off', spellcheck: 'false',
+      h('h2', { id: 'units-title' }, 'Units and terms'),
+      h('input', { type: 'search', id: 'units-search', placeholder: 'Search units and terms', 'aria-label': 'Search units and terms', autocomplete: 'off', spellcheck: 'false',
         oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearSearch(); } }),
       h('p', { class: 'muted', id: 'units-count', role: 'status' }),
-      h('nav', { class: 'units-nav', id: 'units-nav', 'aria-label': 'Units and measurements' },
-        jump('list-units', 'Units'), jump('list-measurements', 'Measurements'),
+      h('nav', { class: 'units-nav', id: 'units-nav', 'aria-label': 'Units and terms' },
+        jump('list-units', 'Units'), jump('list-terms', 'Terms'),
         h('span', {}, ...groups.map(g => jump(`list-${g}`, g)))),
       h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' },
         section('list-units', 'Units', 'How things are measured: the short forms shown next to figures.',
-          ...units.map(([term, name, meaning, example]) => entry('h4', term, ['Full name', name], ['Meaning', meaning], ['Example', example]))),
-        section('list-measurements', 'Measurements', 'What is being measured: the figures shown on the dashboard.',
+          ...units.map(([term, name, meaning, example]) => entry('h4', term, ['Full name', name], ['Definition', meaning], ['Example', example]))),
+        section('list-terms', 'Terms', 'What the words used on the dashboard mean.',
           ...groups.map(g => h('section', { id: `list-${g}`, 'aria-labelledby': `list-${g}-title` },
             h('h4', { class: 'group-head', id: `list-${g}-title` }, g),
-            ...measurements[g].map(([term, unit, meaning]) => entry('h5', term, ['Meaning', meaning], ['Unit', unit ? unitButton(unit) : null])))))));
+            ...terms[g].map(([term, unit, meaning]) => entry('h5', term, ['Definition', meaning], ['Unit', unit ? unitButton(unit) : null])))))));
   }
 
-  // Show only entries whose term, full name or meaning contains every word typed
+  // Show only entries whose term, full name or definition contains every word typed
   function searchTerms(text) {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean), list = $('units-list');
     let found = 0;

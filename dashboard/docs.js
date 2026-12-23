@@ -1,7 +1,7 @@
-// Wording for the units and measurements panel. Figures on the Documentation
+// Wording for the units and terms panel. Figures on the Documentation
 // page itself are calculated in scripts/build_dashboard_results.py.
-// units: how things are measured, as [term, full name, meaning, example].
-// measurements: what is measured, in groups, as [term, unit, meaning].
+// units: how things are measured, as [unit, full name, definition, example].
+// terms: words used on the dashboard, in groups, as [term, unit, definition].
 window.DOCS = {
   units: [
     ['kbd', 'Thousand barrels a day', 'How fast oil is produced, moved or refined.', '1,000 kbd is 1 million barrels a day'],
@@ -15,7 +15,7 @@ window.DOCS = {
     ['mbpd', 'Million barrels a day', 'How fast oil is produced, as written in Nigerian news articles.', '1.5 mbpd is 1,500 kbd'],
     ['bcf/d', 'Billion cubic feet a day', 'How fast gas is produced or used, as written in news articles. Also written bscf/d, where the "s" is for "standard".', '7.5 bcf/d is 7,500 mmscfd'],
   ],
-  measurements: {
+  terms: {
     Oil: [
       ['Crude oil', 'kbd', 'Unrefined oil as it comes from the well. Condensate is counted separately.'],
       ['Condensate', 'kbd', 'A very light oil that turns from gas to liquid as it reaches the surface.'],
