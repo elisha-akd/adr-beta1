@@ -280,8 +280,8 @@ main:has(.docs) { max-width: none; }
 .compare td:first-child { font-weight: 600; }
 .compare + .why { padding: 12px 0 4px; }
 .doc-nav { margin-bottom: 28px; }
-.doc-nav div { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.doc-nav .link { font-size: 13px; margin-top: 4px; }
+.doc-nav div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.doc-nav .link { font-size: 14px; margin: 0; }
 .doc-nav .to-units { display: none; } /* only needed when the panel is below the page */
 
 .units { position: sticky; top: 69px; max-height: calc(100dvh - 85px); padding: 16px 0 0; scroll-margin-top: 69px; outline: 0; }
@@ -979,7 +979,7 @@ window.DOCS = {
     const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Dictionary']];
     return h('div', { class: 'docs' },
       h('div', {},
-        h('nav', { class: 'card doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
+        h('nav', { class: 'doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
           h('div', {}, ...jump.map(([id, title]) => h('button', { type: 'button', class: `link to-${id}`, onclick: () => {
             const e = $(id); e.focus({ preventScroll: true }); e.scrollIntoView();
           } }, title)))),

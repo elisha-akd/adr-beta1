@@ -525,7 +525,7 @@
     const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Dictionary']];
     return h('div', { class: 'docs' },
       h('div', {},
-        h('nav', { class: 'card doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
+        h('nav', { class: 'doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
           h('div', {}, ...jump.map(([id, title]) => h('button', { type: 'button', class: `link to-${id}`, onclick: () => {
             const e = $(id); e.focus({ preventScroll: true }); e.scrollIntoView();
           } }, title)))),
