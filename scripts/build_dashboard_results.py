@@ -276,9 +276,10 @@ def results_for(w):
         amount = f"${now:.2f}bn" if unit == "US$bn" else f"{now:,.0f} {unit}"
         return {"title": f"{title} {verb} {amount}", "detail": detail, "change": ch, "chart": chart}
 
+    # Details stay under about 38 characters, so each one fits on a single line
     def share(key, whole, i, text, d=0):
-        """'<text>: 37%, was 33%', where 'was' is the earlier period"""
-        out = f"{text}: {100 * avg(key, i) / avg(whole, i):.{d}f}%"
+        """'37% of gas output, was 33%', where 'was' is the earlier period. {} in text is the share"""
+        out = text.format(f"{100 * avg(key, i) / avg(whole, i):.{d}f}%")
         if has_earlier(i):
             out += f", was {100 * avg(key, i - lag) / avg(whole, i - lag):.{d}f}%"
         return out
@@ -294,13 +295,13 @@ def results_for(w):
             return f"Average price ${price:.2f} a barrel"
         before = value_sum(i - lag) / volume(i - lag)
         return (f"Volume {moved(100 * (avg("exports", i) / avg("exports", i - lag) - 1))}, "
-                f"average price {moved(100 * (price / before - 1))}")
+                f"price {moved(100 * (price / before - 1))}")
 
     def refinery_detail(i):
         past = [avg("refinery", j) for j in range(w - 1, i)]  # full periods only
         if w <= 12 and len(past) >= 24 and avg("refinery", i) > max(past):
-            return f"Highest {'three' if w == 3 else w}-month average since {name(months[0])}"
-        return share("refinery", "crude", i, "Compared with crude production")
+            return f"Highest average since {name(months[0])}"
+        return share("refinery", "crude", i, "Equals {} of production")
 
     def insights(i):
         if i < EARLIEST:
@@ -317,21 +318,21 @@ def results_for(w):
                        if has_earlier(i) and avg("imports", i - lag) >= 0.5 else None}
         else:
             imports = insight("Crude imports", "imports", i, "kbd",
-                              share("imports", "refinery", i, "Compared with refinery intake"), "refining")
+                              share("imports", "refinery", i, "Equals {} of refinery intake"), "refining")
         return {"oil_period": span(i), "gas_period": span(g), "items": [
             insight("Export value", None, i, "US$bn", value_detail(i), "earnings", value_sum),
             insight("Crude exports", "exports", i, "kbd",
-                    share("exports", "crude", i, "Compared with crude production"), "earnings"),
+                    share("exports", "crude", i, "Equals {} of production"), "earnings"),
             insight("Refinery intake", "refinery", i, "kbd", refinery_detail(i), "refining"),
             imports,
             insight("Condensate", "condensate", i, "kbd",
-                    share("condensate", "liquids", i, "Share of total liquids", 1), "liquids"),
+                    share("condensate", "liquids", i, "{} of total liquids", 1), "liquids"),
             insight(series[top]["label"], top, g, "mmscfd",
-                    share(top, "gas", g, "Largest use of gas"), "gas_uses"),
+                    share(top, "gas", g, "Largest use of gas: {}"), "gas_uses"),
             insight(series[source]["label"], source, g, "mmscfd",
-                    share(source, "gas", g, "Largest source of gas"), "gas_sources"),
+                    share(source, "gas", g, "Largest source of gas: {}"), "gas_sources"),
             insight("Flaring", "flared", g, "mmscfd",
-                    share("flared", "gas", g, "Share of gas output", 1), "flaring"),
+                    share("flared", "gas", g, "{} of gas output", 1), "flaring"),
         ]}
 
     return {"cards": cards, "gas_split": gas_split, "liquids_split": liquids_split,
