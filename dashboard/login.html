@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in</title>
   <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
+    // The system setting decides, unless the reader has picked the other theme
+    (() => {
+      let choice = null;
+      try { choice = localStorage.getItem('theme-choice'); } catch { /* private window */ }
+      document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
   </script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="login.css">
