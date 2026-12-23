@@ -2,7 +2,7 @@
 
 Run from anywhere:  python3 scripts/build_oil_gas_monthly.py
 Needs only Python 3. Column choices are explained in
-docs/nigeria_oil_gas_column_outline.docx.
+docs/ADR demo1 dataset outline.docx.
 
 The table runs to the latest month covered by oil, price and JODI. Gas is
 published later, so its columns are blank after the last month in the gas file.
