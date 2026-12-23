@@ -479,7 +479,7 @@
   }
 
   function docsPage() {
-    const unit = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnits('Units') }, u);
+    const unit = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
     const block = (id, title, ...body) => h('section', { id: `doc-${id}`, class: 'doc', tabindex: -1 }, h('h2', {}, title), ...body);
     const cell = (label, cls, ...body) => h('div', { class: cls }, h('span', { class: 'cap' }, label), ...body);
 
@@ -522,30 +522,44 @@
         h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'These months are marked on the charts.'),
         h('h3', { class: 'sub' }, 'Every month'), h('div', { class: 'card rows' }, ...docs.care.every.map(care))],
     ];
+    const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Units and measurements']];
     return h('div', { class: 'docs' },
-      h('div', {}, ...parts.map(([id, title, ...body]) => block(id, title, ...body))),
-      h('aside', { class: 'doc-nav' },
-        h('button', { type: 'button', class: 'units-link', onclick: () => showUnits('Units') }, h('b', {}, 'Units and measurements'), h('span', { class: 'muted' }, 'What kbd, mmscfd and every measure mean')),
-        h('nav', { 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
-          ...parts.map(([id, title]) => h('button', { type: 'button', class: 'link', onclick: () => {
-            const e = $(`doc-${id}`); e.focus({ preventScroll: true }); e.scrollIntoView();
-          } }, title)))));
+      h('div', {},
+        h('nav', { class: 'card doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
+          h('div', {}, ...jump.map(([id, title]) => h('button', { type: 'button', class: `link to-${id}`, onclick: () => {
+            const e = $(id); e.focus({ preventScroll: true }); e.scrollIntoView();
+          } }, title)))),
+        ...parts.map(([id, title, ...body]) => block(id, title, ...body))),
+      unitsPanel());
   }
 
-  // Pop-up explaining every unit and measure. The browser handles focus and Escape.
-  function showUnits(topic) {
-    const guide = window.DOCS;
-    $('units-tabs').replaceChildren(...Object.keys(guide).map(t => h('button', { type: 'button', 'aria-pressed': t === topic, onclick: () => {
-      showUnits(t); $('units-tabs').querySelector('[aria-pressed="true"]').focus();
-    } }, t)));
-    $('units-list').replaceChildren(h('dl', {}, ...guide[topic].map(x => topic === 'Units'
-      ? h('div', {}, h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2], x[3] ? h('span', { class: 'eg' }, x[3]) : null))
-      : h('div', {}, h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2])))));
-    $('units-list').scrollTop = 0;
-    if (!$('units').open) $('units').showModal();
+  // Side panel explaining every unit and measure
+  function unitsPanel() {
+    return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
+      h('h2', { id: 'units-title' }, 'Units and measurements'),
+      h('div', { class: 'segment', id: 'units-tabs', role: 'group', 'aria-label': 'Topic' },
+        ...Object.keys(window.DOCS).map((t, i) => h('button', { type: 'button', 'aria-pressed': i === 0, onclick: () => showTopic(t) }, t))),
+      h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' }, definitions(Object.keys(window.DOCS)[0])));
   }
-  $('units-close').addEventListener('click', () => $('units').close());
-  $('units').addEventListener('click', e => { if (e.target === $('units')) $('units').close(); }); // outside the box
+
+  const definitions = topic => h('dl', {}, ...window.DOCS[topic].map(x => h('div', { 'data-term': x[0] },
+    h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2], x[3] ? h('span', { class: 'eg' }, x[3]) : null))));
+
+  function showTopic(topic) {
+    for (const b of $('units-tabs').children) b.setAttribute('aria-pressed', b.textContent === topic);
+    $('units-list').replaceChildren(definitions(topic));
+    $('units-list').scrollTop = 0;
+  }
+
+  // Point out one unit in the panel
+  function showUnit(unit) {
+    showTopic('Units');
+    const row = [...$('units-list').querySelectorAll('[data-term]')].find(e => e.dataset.term === unit);
+    $('units-list').focus({ preventScroll: true });
+    if (!row) return $('units').scrollIntoView({ block: 'nearest' });
+    row.classList.add('found');
+    row.scrollIntoView({ block: 'nearest' });
+  }
 
   function chartCard(chart) {
     if (chart.shares) return { card: splitCard(chart), mount() {} };

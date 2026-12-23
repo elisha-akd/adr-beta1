@@ -1,4 +1,4 @@
-// Wording for the units and measurements pop-up. Figures on the Documentation
+// Wording for the units and measurements panel. Figures on the Documentation
 // page itself are calculated in scripts/build_dashboard_results.py.
 window.DOCS = {
   Units: [
