@@ -671,7 +671,7 @@
   // --- Connections --------------------------------------------------------
   // What the measures on a page say together. The claims and the tests they pass are in the build script.
   function connectionCard(c) {
-    const dates = t => t.replaceAll(' ', '\u00a0'); // on a phone, break only after the dash
+    const dates = t => t.replaceAll(' ', '\u00a0'); // break only after the dash
     const { title, detail, periods: [before, now], values } = chosen().connections[c.id][state.to];
     const moved = (v, d) => { const a = +v.toFixed(d); return `${a > 0 ? '+' : a < 0 ? '−' : ''}${number(Math.abs(a), d)}`; };
     return h('article', { class: 'card connection' },
