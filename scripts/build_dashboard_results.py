@@ -4,8 +4,8 @@ Also writes dashboard/nigeria-oil-gas-dashboard.html, the whole dashboard in one
 file for sharing. Edit index.html, style.css and dashboard.js, not that copy.
 
 Run from anywhere:  python3 scripts/build_dashboard_results.py
-Needs only Python 3. Run scripts/build_oil_gas_monthly.py first if the source
-files have changed.
+Needs only Python 3. If the source files have changed, first run
+scripts/build_oil_gas_monthly.py and scripts/build_terminal_history.py.
 
 This is the "compute" step of the prototype. A model can replace or extend it,
 as long as it writes the same structure:
@@ -19,10 +19,17 @@ as long as it writes the same structure:
              has one entry per possible end month:
     cards          [{id, title, unit, ..., by_month}]
     gas_split, liquids_split  [{period, total, parts: [{series, value, share}]}]
-    insights       [{oil_period, gas_period, items: [{title, detail, change, chart}]}]
+    terminals      [[average for each terminal]], in the order of terminals.monthly
+    connections    {id: [{title, detail, periods: [before, now], values: [[before, now]]} or None]}, None
+                   where the claim does not hold or there is no earlier period
+  connections  {page: [{id, basis, doubt, rows, series}]}, what stays the same
+             for each connection. Its rows are in the order of values
+  alerts     [[{title, detail, urgent, chart, ...}]], one list per month, most serious first.
+             Some also have action, a next step
   news       [{date, publisher, topic, title, url, collected}], newest first
   docs       {sources, examples, comparisons, care}: the figures on the Documentation page
-  terminals  production by terminal for the latest month in the terminal file
+  terminals  {source, monthly: {terminal: values}}, crude and condensate in kbd, one value
+             per month. Terminals with no output in any month are left out
 
 Every figure covers the whole chosen period. Up to one year is compared with the
 same months a year earlier; longer periods with the equal period just before.
@@ -35,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "datasets/nigeria_oil_gas_monthly.csv"
-TERMINALS = ROOT / "datasets/crude_oil/dataminal/nigeria_oil_terminals_latest.csv"
+TERMINALS = ROOT / "datasets/crude_oil/nuprc_terminals_monthly.csv"
 NEWS = ROOT / "datasets/news/headlines.csv"
 OUT = ROOT / "dashboard/results.js"
 EARLIEST = 2  # first end month offered, so the shortest period is always complete
@@ -145,6 +152,18 @@ add("flared_share", "Flared share", "%",
      for i in range(n)], GAS, decimals=1)
 
 
+# Production by terminal: crude and condensate together, which adds up to total liquids
+by_terminal = {}
+for r in read(TERMINALS):
+    if r["period"] in months:
+        by_terminal.setdefault(r["terminal"], {})[r["period"]] = float(r["total_kbd"])
+# A terminal missing from an earlier year's file had not started yet
+terminals = {t: [v.get(m, 0) for m in months] for t, v in sorted(by_terminal.items()) if any(v.values())}
+for i, m in enumerate(months):
+    if abs(sum(v[i] for v in terminals.values()) - val("liquids", i)) > 0.5:
+        raise ValueError(f"{m}: terminals do not add up to total liquids. Run scripts/build_terminal_history.py")
+
+
 # Cautions shown beside the figures they affect
 series["value"]["caveat"] = "Export value is an estimate, not government revenue"
 for k in ("exports", "refinery", "imports"):
@@ -180,12 +199,130 @@ def change(now, then, kind):
     return {"amount": round(100 * (now / then - 1), 1), "unit": "%"}
 
 
+# --- Connections ----------------------------------------------------------
+# Claims that join two or more measures. ADR's own analysis, not the publishers'.
+# Each is tested again for every period, and left out where the figures don't support it.
+CONNECTION_MONTHS = 12    # shorter periods are too noisy for these claims
+MOVED = 3                 # %, the smallest change worth explaining
+CLEAR_SHARE = 50          # %, how much of a change must be accounted for
+FIRM = "Strong: every part comes from one set of figures that adds up"
+connections = {
+    "oil": [
+        {"id": "refined_at_home", "series": ["crude", "refinery", "imports", "exports"],
+         "basis": "Moderate: the volumes fit, but JODI does not assess the refining and export figures",
+         "doubt": "Exports falling while home refining stays flat",
+         "rows": [["Crude production", "kbd", 0], ["Nigerian crude refined at home", "kbd", 0], ["Crude exports", "kbd", 0]]},
+        {"id": "price_and_volume", "series": ["exports", "price", "value"],
+         "basis": "Moderate: the split is exact, but JODI does not assess the export volumes",
+         "doubt": "Cargo records showing different export volumes",
+         "rows": [["Average price", "US$/bbl", 0], ["Crude exports", "kbd", 0], ["Export value", "US$bn", 1]]},
+    ],
+    "gas_view": [
+        {"id": "export_gas", "series": ["gas", "gas_exports", "domestic", "field_use"],
+         "basis": FIRM, "doubt": "NUPRC revising its provisional months",
+         "rows": [["Gas output", "mmscfd", 0], ["Gas exports", "mmscfd", 0], ["Sold in Nigeria", "mmscfd", 0],
+                  ["Used in the fields", "mmscfd", 0]]},
+        {"id": "flaring_and_oil", "series": ["flared", "associated"],
+         "basis": "Moderate: NUPRC does not say how much flared gas came from oil wells. This compares it with all gas from oil wells",
+         "doubt": "Site figures showing the change came from gas fields",
+         "rows": [["Gas from oil wells", "mmscfd", 0], ["Gas flared", "mmscfd", 0], ["Flared, as a share of gas from oil wells", "%", 1]]},
+    ],
+}
+
+
+def connections_for(w):
+    lag = max(12, w)
+
+    def figures(i):
+        """Averages for the period ending at month i"""
+        a = {k: month_avg(k, i, w) for k in ("crude", "refinery", "imports", "exports", "gas", "gas_exports",
+                                             "domestic", "field_use", "flared", "associated")}
+        a["home"] = a["refinery"] - a["imports"]
+        a["value"] = sum(val("value", j) for j in window(i, w))
+        a["barrels"] = sum(val("exports", j) * days[j] for j in window(i, w)) / 1e6  # billion
+        a["price"] = a["value"] / a["barrels"]
+        return a
+
+    def moved(then, now, key):
+        return 100 * (now[key] / then[key] - 1)
+
+    def refined_at_home(a, b):
+        fall = a["exports"] - b["exports"]
+        # Extra crude refined at home, less what higher production supplied
+        diverted = b["home"] - a["home"] - max(0, b["crude"] - a["crude"])
+        if moved(a, b, "exports") > -MOVED or 100 * diverted / fall < CLEAR_SHARE:
+            return None
+        share = 100 * diverted / fall
+        return ("Nigeria is exporting less crude because more is refined at home",
+                f"Local refining accounts for {f'about {share:.0f}%' if share < 99.5 else 'all'} of the fall in exports",
+                [(x["crude"], x["home"], x["exports"]) for x in (a, b)])
+
+    def price_and_volume(a, b):
+        # Each effect uses the average of the other measure, so the two add up exactly
+        volume = (b["barrels"] - a["barrels"]) * (a["price"] + b["price"]) / 2
+        price = (b["price"] - a["price"]) * (a["barrels"] + b["barrels"]) / 2
+        if volume * price >= 0 or min(abs(volume), abs(price)) < MOVED / 100 * a["value"]:
+            return None
+        gained = b["value"] > a["value"]
+        title = {(True, True): "Higher oil prices hid a fall in export volume",
+                 (True, False): "Fewer barrels cost more than higher oil prices brought in",
+                 (False, True): "More barrels made up for lower oil prices",
+                 (False, False): "More barrels only softened the fall in oil prices"}[price > 0, gained]
+        gain, loss = max(price, volume), -min(price, volume)
+        up, down = ("Price", "lower volume") if price > 0 else ("Volume", "lower prices")
+        return (title, f"{up} added ${gain:.1f}bn, while {down} took away ${loss:.1f}bn",
+                [(x["price"], x["exports"], x["value"]) for x in (a, b)])
+
+    def export_gas(a, b):
+        extra, output = b["gas_exports"] - a["gas_exports"], b["gas"] - a["gas"]
+        if moved(a, b, "gas_exports") < MOVED:
+            return None
+        share = 100 * max(0, output) / extra
+        if share < CLEAR_SHARE:
+            title = "Extra gas exports came from other uses, not from new output"
+            detail = (f"New output covers only {share:.0f}% of the extra exports" if output > 0
+                      else "Output fell, so all the extra exports came from other uses")
+        else:
+            title = "New gas output made room for more exports"
+            detail = f"It covers {f'{share:.0f}%' if share < 99.5 else 'all'} of the extra exports"
+        return title, detail, [(x["gas"], x["gas_exports"], x["domestic"], x["field_use"]) for x in (a, b)]
+
+    def flaring_and_oil(a, b):
+        rate = [100 * x["flared"] / x["associated"] for x in (a, b)]
+        flared, supply = moved(a, b, "flared"), moved(a, b, "associated")
+        if flared <= -MOVED and rate[1] >= rate[0]:
+            title = "Flaring fell because oil wells gave less gas, not because more was captured"
+            detail = f"Gas from oil wells fell {-supply:.0f}%, and flaring fell only {-flared:.0f}%"
+        elif flared >= MOVED and supply <= 0:
+            title = "Flaring rose even though oil wells gave no more gas"
+            detail = "A larger share of the gas from oil wells is being burned"
+        else:
+            return None
+        return title, detail, [(x["associated"], x["flared"], r) for x, r in zip((a, b), rate)]
+
+    def at(rule, needs, i):
+        while i >= 0 and val(needs, i) is None:  # gas is published later than oil
+            i -= 1
+        if w < CONNECTION_MONTHS or i - lag - w + 1 < 0:
+            return None
+        found = rule(figures(i - lag), figures(i))
+        if not found:
+            return None
+        title, detail, (before, now) = found
+        return {"title": title, "detail": detail, "periods": [month_span(i - lag, w), month_span(i, w)],
+                "values": [[round(x, 2), round(y, 2)] for x, y in zip(before, now)]}
+
+    rules = {"refined_at_home": (refined_at_home, "crude"), "price_and_volume": (price_and_volume, "crude"),
+             "export_gas": (export_gas, "gas"), "flaring_and_oil": (flaring_and_oil, "gas")}
+    return {k: [at(rule, needs, i) for i in range(n)] for k, (rule, needs) in rules.items()}
+
+
 # --- Everything that depends on the chosen period -------------------------
 GAS_USES = ["gas_exports", "domestic", "field_use", "flared", "shrinkage"]
 
 
 def results_for(w):
-    """Cards, splits and insights for periods of w months, at every end month."""
+    """Cards and splits for periods of w months, at every end month."""
     lag = max(12, w)  # how far back the comparison is, so the two never overlap
 
     def has_earlier(i):
@@ -247,81 +384,122 @@ def results_for(w):
     gas_split = [split(i, "gas", GAS_USES) for i in range(n)]
     liquids_split = [split(i, "liquids", ["crude", "unblended", "blended"]) for i in range(n)]
 
-    # Insights: fixed rules, no hand-written conclusions
-    def insight(title, key, i, unit, detail, chart, fn=None):
-        """One row: '<title> rose to <value>', with the change on the earlier period."""
-        fn = fn or (lambda j: avg(key, j))
-        now, then = fn(i), fn(i - lag) if has_earlier(i) else None
-        ch = change(now, then, "volume" if unit == "kbd" else "ratio")
-        verb = ("were" if title.endswith(("exports", "imports", "sales")) else "was") if ch is None else (
-            "rose to" if ch["amount"] > 0 else "fell to" if ch["amount"] < 0 else "held at")
-        amount = f"${now:.2f}bn" if unit == "US$bn" else f"{now:,.0f} {unit}"
-        return {"title": f"{title} {verb} {amount}", "detail": detail, "change": ch, "chart": chart}
-
-    def share(key, whole, i, text, d=0):
-        """'<text>: 37%, was 33%', where 'was' is the earlier period"""
-        out = f"{text}: {100 * avg(key, i) / avg(whole, i):.{d}f}%"
-        if has_earlier(i):
-            out += f", was {100 * avg(key, i - lag) / avg(whole, i - lag):.{d}f}%"
-        return out
-
-    def moved(pct):
-        return "unchanged" if abs(pct) < 0.05 else f"{'up' if pct > 0 else 'down'} {abs(pct):.1f}%"
-
-    def value_detail(i):
-        def volume(j):
-            return sum(val("exports", k) * days[k] for k in window(j, w)) / 1e6
-        price = value_sum(i) / volume(i)
-        if not has_earlier(i):
-            return f"Average price ${price:.2f} a barrel"
-        before = value_sum(i - lag) / volume(i - lag)
-        return (f"Volume {moved(100 * (avg("exports", i) / avg("exports", i - lag) - 1))}, "
-                f"average price {moved(100 * (price / before - 1))}")
-
-    def refinery_detail(i):
-        past = [avg("refinery", j) for j in range(w - 1, i)]  # full periods only
-        if w <= 12 and len(past) >= 24 and avg("refinery", i) > max(past):
-            return f"Highest {'three' if w == 3 else w}-month average since {name(months[0])}"
-        return share("refinery", "crude", i, "Compared with crude production")
-
-    def insights(i):
-        if i < EARLIEST:
-            return None
-        g = i
-        while avg("gas", g) is None:  # gas is published later than oil
-            g -= 1
-        top = max((k for k in GAS_USES if k != "shrinkage"), key=lambda k: avg(k, g))
-        source = max(("nonassociated", "associated"), key=lambda k: avg(k, g))
-        if avg("imports", i) < 0.5:
-            imports = {"title": "No crude imports reported", "chart": "refining",
-                       "detail": f"Refineries took in {avg('refinery', i):,.0f} kbd",
-                       "change": change(0, avg("imports", i - lag), "volume")
-                       if has_earlier(i) and avg("imports", i - lag) >= 0.5 else None}
-        else:
-            imports = insight("Crude imports", "imports", i, "kbd",
-                              share("imports", "refinery", i, "Compared with refinery intake"), "refining")
-        return {"oil_period": span(i), "gas_period": span(g), "items": [
-            insight("Export value", None, i, "US$bn", value_detail(i), "earnings", value_sum),
-            insight("Crude exports", "exports", i, "kbd",
-                    share("exports", "crude", i, "Compared with crude production"), "earnings"),
-            insight("Refinery intake", "refinery", i, "kbd", refinery_detail(i), "refining"),
-            imports,
-            insight("Condensate", "condensate", i, "kbd",
-                    share("condensate", "liquids", i, "Share of total liquids", 1), "liquids"),
-            insight(series[top]["label"], top, g, "mmscfd",
-                    share(top, "gas", g, "Largest use of gas"), "gas_uses"),
-            insight(series[source]["label"], source, g, "mmscfd",
-                    share(source, "gas", g, "Largest source of gas"), "gas_sources"),
-            insight("Flaring", "flared", g, "mmscfd",
-                    share("flared", "gas", g, "Share of gas output", 1), "flaring"),
-        ]}
+    def terminal_split(i):
+        k = window(i, w)
+        return [round(sum(v[j] * days[j] for j in k) / sum(days[j] for j in k), 2) for v in terminals.values()]
 
     return {"cards": cards, "gas_split": gas_split, "liquids_split": liquids_split,
-            "insights": [insights(i) for i in range(n)]}
+            "connections": connections_for(w),
+            "terminals": [None if i < EARLIEST else terminal_split(i) for i in range(n)]}
 
 
 periods = [{"months": w or n, "label": label, "compare": compare, **results_for(w or n)}
            for w, label, compare in PERIODS]
+
+
+# --- Alerts ---------------------------------------------------------------
+# Fixed rules, checked for every month against the average of the 3 months before.
+# Each alert says what happened and what it means. Only those with a specific question to
+# ask get an action.
+BIG_LOSS_BN = 0.25        # US$bn in one month: urgent at or above this
+EXPORT_DROP = 10          # %
+OUTPUT_DROP = 5           # %, national crude production
+REFINERY_DROP = 15        # %
+GAS_DROP = 10             # %, gas output and domestic sales
+FLARING_RISE = 5          # %
+PRICE_MOVE = 20           # %
+TERMINAL_DROP = (20, 5)   # %, and kbd
+IMPORTS_MIN = (50, 10)    # kbd, and % of refinery intake
+BALANCE_KBD = 100         # crude stored, or missing from the reported figures, worth mentioning
+STOCK_CHANGE = column("crude_stock_change_kbd")  # added to stocks; negative when drawn down
+
+
+def alerts_for(i):
+    found = []
+
+    def alert(size, title, detail, chart, urgent=False, **extra):
+        found.append({"size": size, "title": title, "detail": detail, "chart": chart, "urgent": urgent, **extra})
+
+    def worth(kbd):
+        """US$bn for one month of this many kbd at the Bonny Light price"""
+        return kbd * days[i] * val("price", i) / 1e6
+
+    def money(bn):
+        return f"${bn:.2f}bn" if bn >= 0.995 else f"${1000 * bn:,.0f}m"
+
+    def move(key):
+        """This month, the 3 months before, and the change in %. None where data is missing"""
+        now, before = val(key, i), month_avg(key, i - 1, 3)
+        return (now, before, 100 * (now / before - 1)) if now is not None and before else None
+
+    crude, exports, refinery = move("crude"), move("exports"), move("refinery")
+    if crude and crude[2] <= -OUTPUT_DROP:
+        lost = worth(crude[1] - crude[0])
+        alert(lost, f"Crude output fell {-crude[2]:.0f}% to {crude[0]:,.0f} kbd",
+              f"About {money(lost)} of oil less than at the earlier pace",
+              "liquids", lost >= BIG_LOSS_BN, action="Ask NUPRC which fields are down and when they return")
+    if exports and exports[2] <= -EXPORT_DROP:
+        lost = worth(exports[1] - exports[0])
+        stored = STOCK_CHANGE[i]
+        missing = val("crude", i) + val("imports", i) - val("refinery", i) - val("exports", i) - stored
+        why = (f"About {money(lost)} less in sales. {missing:,.0f} kbd unexplained" if missing >= BALANCE_KBD
+               else f"About {money(lost)} less in sales. {stored:,.0f} kbd went into storage" if stored >= BALANCE_KBD
+               else f"About {money(lost)} less in sales than at the earlier pace")
+        alert(lost, f"Crude exports fell {-exports[2]:.0f}% to {exports[0]:,.0f} kbd", why,
+              "earnings", lost >= BIG_LOSS_BN, action="Ask NNPC for delayed cargoes and stock levels")
+    if refinery and refinery[1] >= SMALL_BASE_KBD and refinery[2] <= -REFINERY_DROP:
+        alert(worth(refinery[1] - refinery[0]), f"Refinery intake fell {-refinery[2]:.0f}% to {refinery[0]:,.0f} kbd",
+              "Less fuel made at home can mean more fuel imports",
+              "refining")
+    imports = val("imports", i)
+    if imports >= IMPORTS_MIN[0] and 100 * imports / val("refinery", i) >= IMPORTS_MIN[1] and val("exports", i) > imports:
+        alert(worth(imports), f"Refineries imported {imports:,.0f} kbd of crude",
+              f"{100 * imports / val('refinery', i):.0f}% of what they used, costing about {money(worth(imports))}",
+              "refining")
+
+    for t, v in terminals.items():
+        label = t.split(" (")[0].split(" / ")[0]
+        active = [j for j in range(max(0, i - 12), i) if v[j] > 0]
+        if v[i] == 0 and active and sum(v[j] for j in active[-3:]) / len(active[-3:]) >= 1:
+            before = sum(v[j] for j in active[-3:]) / len(active[-3:])
+            alert(worth(before), f"{label}: no output since {name(months[active[-1]])}",
+                  f"It produced about {before:,.0f} kbd before it stopped",
+                  "terminals", before >= 2 * TERMINAL_DROP[1], action="Get the cause and a restart date from the operator")
+        elif i >= 3 and v[i] > 0:
+            k = window(i - 1, 3)
+            before = sum(v[j] * days[j] for j in k) / sum(days[j] for j in k)
+            lost, pct = before - v[i], 100 * (1 - v[i] / before) if before else 0
+            if pct >= TERMINAL_DROP[0] and lost >= TERMINAL_DROP[1]:
+                ask = {"action": "Ask the operator for a repair date"} if pct >= 50 else {}
+                alert(worth(lost), f"{label} output fell {pct:.0f}% to {v[i]:,.0f} kbd",
+                      f"{lost:,.0f} kbd lost, worth about {money(worth(lost))}",
+                      "terminals", pct >= 50, **ask)
+
+    price = move("price")
+    if price and abs(price[2]) >= PRICE_MOVE:
+        up = price[2] > 0
+        alert(0.2, f"Oil price {'up' if up else 'down'} {abs(price[2]):.0f}% to ${price[0]:.0f} a barrel",
+              "Lifts export income and fuel costs" if up else "Export income falls unless volumes rise",
+              "earnings", not up,
+              **({} if up else {"action": "Recheck the budget's oil price"}))
+
+    flared, gas, domestic = move("flared"), move("gas"), move("domestic")
+    if flared and flared[2] >= FLARING_RISE:
+        alert(0.1, f"Gas flaring rose {flared[2]:.0f}% to {flared[0]:,.0f} mmscfd",
+              f"{val('flared_share', i):.1f}% of all gas produced was burned off",
+              "flaring")
+    if gas and gas[2] <= -GAS_DROP:
+        alert(0.15, f"Gas output fell {-gas[2]:.0f}% to {gas[0]:,.0f} mmscfd", "Exports and power supply both need it",
+              "gas_sources")
+    if domestic and domestic[2] <= -GAS_DROP:
+        alert(0.18, f"Gas sold in Nigeria fell {-domestic[2]:.0f}%", "Power stations and factories may run short",
+              "gas_uses", action="Check supply to power stations with the grid operator")
+    if val("gas", i) is None:
+        last = max(j for j in range(i) if val("gas", j) is not None)
+        alert(0.01, f"No gas figures since {name(months[last])}", "Flaring and gas supply can't be checked yet", "gas_uses")
+
+    found.sort(key=lambda a: (not a["urgent"], -a["size"]))
+    return [{k: v for k, v in a.items() if k != "size"} for a in found]
 
 
 # --- News: a saved list, not used in any calculation ----------------------
@@ -329,16 +507,6 @@ news = sorted(read(NEWS), key=lambda r: r["date"], reverse=True)
 for r in news:
     if not r["url"].startswith("https://"):
         raise ValueError(f"News link must start with https://: {r['url']}")
-
-
-# --- Terminals ------------------------------------------------------------
-terminal_rows = read(TERMINALS)
-totals = {}
-for r in terminal_rows:
-    if r["liquid_type"] == "blend_total":  # already counted in its crude and condensate rows
-        continue
-    totals[r["terminal"]] = totals.get(r["terminal"], 0) + float(r["daily_average_bopd"]) / 1000
-ranked = sorted(((t, round(v, 2)) for t, v in totals.items() if v > 0), key=lambda x: -x[1])
 
 
 # --- Documentation page ---------------------------------------------------
@@ -452,10 +620,11 @@ results = {
     "series": series,
     "notes": notes,
     "periods": periods,
+    "connections": connections,
+    "alerts": [alerts_for(i) for i in range(n)],
     "news": news,
     "docs": docs,
-    "terminals": {"month": terminal_rows[0]["period"][:7], "unit": "kbd",
-                  "source": OIL, "values": ranked},
+    "terminals": {"source": OIL, "monthly": terminals},
 }
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text("window.RESULTS = " + json.dumps(results, ensure_ascii=False, separators=(",", ":"))
@@ -467,6 +636,7 @@ for tag, file, wrap in [
         ('<link rel="stylesheet" href="style.css">', "style.css", "style"),
         ('<script src="results.js"></script>', "results.js", "script"),
         ('<script src="docs.js"></script>', "docs.js", "script"),
+        ('<script src="ask.js"></script>', "ask.js", "script"),
         ('<script src="dashboard.js"></script>', "dashboard.js", "script")]:
     if tag not in page:
         raise ValueError(f"index.html no longer contains {tag}")
@@ -476,5 +646,5 @@ SHARE = OUT.parent / "nigeria-oil-gas-dashboard.html"
 SHARE.write_text(page, encoding="utf-8")
 
 print(f"Wrote {OUT.relative_to(ROOT)}: {n} months ({months[0]} to {months[-1]}), "
-      f"{len(series)} series, {len(periods)} period lengths, {len(ranked)} terminals.")
+      f"{len(series)} series, {len(periods)} period lengths, {len(terminals)} terminals.")
 print(f"Wrote {SHARE.relative_to(ROOT)}")
