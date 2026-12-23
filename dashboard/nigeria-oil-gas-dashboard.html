@@ -131,6 +131,12 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .parts .name { display: flex; align-items: center; gap: 7px; font-size: 13px; }
 .parts i { width: 10px; height: 10px; border-radius: 3px; }
 .parts b { font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
+/* The total leads, with its parts beside it. They drop below when there is no room. */
+.total-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 72px; margin: 14px 0 18px; }
+.lead-total .figure { font-size: 60px; line-height: 1.05; letter-spacing: -2.4px; margin-top: 0; }
+.lead-total .figure small { font-size: 18px; }
+.lead-total .change { font-size: 14px; margin-top: 6px; }
+.total-row .parts { flex: 1 1 560px; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 14px 20px; margin: 0; }
 .whole { flex-direction: row; gap: 3px; padding: 10px; margin: 0 0 4px; }
 .whole div { height: 14px; min-width: 4px; flex-basis: 0; border-radius: 5px; }
 
@@ -354,6 +360,8 @@ main:has(.docs) { max-width: none; }
   .parts-of { gap: 16px; }
   .tall { grid-row: auto; }
   .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .total-row .parts { flex-basis: 100%; grid-template-columns: 1fr 1fr; }
+  .lead-total .figure { font-size: 52px; }
   .pie { flex-direction: column; align-items: stretch; }
   .ring { flex: none; max-width: none; }
   .segment button { padding: 5px 9px; }
@@ -784,10 +792,11 @@ window.DOCS = {
     return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
       h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
         sourceIcon(chart.title, ['gas', ...uses.keys])),
-      h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change),
-      h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
-        h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
-        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`)))),
+      h('div', { class: 'total-row' },
+        h('div', { class: 'lead-total' }, h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change)),
+        h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
+          h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
+          h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`))))),
       h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
         h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
   }

@@ -333,10 +333,11 @@
     return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
       h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
         sourceIcon(chart.title, ['gas', ...uses.keys])),
-      h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change),
-      h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
-        h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
-        h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`)))),
+      h('div', { class: 'total-row' },
+        h('div', { class: 'lead-total' }, h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change)),
+        h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
+          h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
+          h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`))))),
       h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
         h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
   }
