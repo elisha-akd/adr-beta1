@@ -740,9 +740,18 @@
   small.addEventListener('change', () => { root.remove('drawer'); menuState(); });
   menuState();
 
-  // Placeholder until sign-in exists
+  // This is a sample profile, not an authenticated session.
+  let demoProfile = null;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('adr-demo-profile'));
+    if (saved?.username === 'jiggy.bola' && saved.name === 'Jiggy Bola' && saved.role === 'Presidency') demoProfile = saved;
+  } catch { /* Browsing the dashboard still works without session storage. */ }
   $('profile').append(h('span', { class: 'avatar' }, icon('M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.8 17c.6-3 3-4.7 6.2-4.7s5.6 1.7 6.2 4.7')),
-    h('span', { class: 'label' }, h('b', {}, 'Your account'), h('span', { class: 'muted' }, 'Not signed in')));
+    h('span', { class: 'label' }, h('b', {}, demoProfile ? demoProfile.name : 'Your account'),
+      h('span', { class: 'muted' }, demoProfile ? `${demoProfile.role} · Demo` : 'Not signed in')));
+  $('profile').after(h('a', { class: 'item', href: 'login.html', style: 'text-decoration:none', onclick: () => {
+    try { sessionStorage.removeItem('adr-demo-profile'); } catch { /* Storage may be unavailable. */ }
+  } }, icon('M8 3H4v14h4M10 10h7m-3-3 3 3-3 3'), h('span', { class: 'label' }, demoProfile ? 'Sign out of demo' : 'Try demo sign-in')));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeDrawer();
   });

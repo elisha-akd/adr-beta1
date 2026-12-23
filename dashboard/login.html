@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Africa Data Refinery</title>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+  <script src="login.js" defer></script>
+</head>
+<body class="login-page">
+  <svg class="login-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  </svg>
+  <div class="login-shell">
+    <header class="login-header">
+      <a class="login-brand" href="login.html" aria-label="Africa Data Refinery sign in">
+        <svg viewBox="0 0 38 38" aria-hidden="true"><path fill="currentColor" d="m19 2 17 30-8 4-9-17-9 17-8-4Z"/><path fill="currentColor" opacity=".5" d="m19 25 6 11H13Z"/></svg>
+        <span class="login-wordmark">ADR</span><span class="login-brand-name">Africa Data Refinery</span>
+      </a>
+      <div class="login-header-actions">
+        <span class="login-demo-badge"><span></span> Demo environment</span>
+        <button class="login-theme" id="login-theme" type="button" aria-label="Switch to dark mode"><svg><use href="#moon"/></svg></button>
+      </div>
+    </header>
+    <main class="login-main">
+      <section class="login-access" aria-labelledby="login-title">
+        <div class="login-eyebrow"><span></span> YOUR INTELLIGENCE WORKSPACE</div>
+        <h1 id="login-title" tabindex="-1">Welcome to ADR.</h1>
+        <p class="login-subtitle" id="login-subtitle">A clearer picture starts here. Sign in to your workspace.</p>
+        <ol class="login-steps" aria-label="Sign-in progress">
+          <li aria-current="step" id="account-step"><span>1</span> Your account</li>
+          <li class="login-step-line" aria-hidden="true"></li>
+          <li id="password-step"><span>2</span> Your password</li>
+        </ol>
+        <form id="username-form" class="login-form">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" value="jiggy.bola" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="username-hint username-error">
+          <p class="login-hint" id="username-hint">Your demo username is already filled in.</p>
+          <p class="login-error" id="username-error" role="alert" hidden></p>
+          <button class="login-primary" type="submit">Continue <svg><use href="#arrow"/></svg></button>
+        </form>
+        <div id="password-panel" hidden>
+          <div class="login-identity">
+            <span class="login-avatar" aria-hidden="true">JB</span>
+            <div><strong id="profile-name">Jiggy Bola</strong><span id="profile-username">jiggy.bola</span></div>
+            <span class="login-role" id="profile-role">Presidency</span>
+          </div>
+          <form id="password-form" class="login-form">
+            <label for="password">Password</label>
+            <div class="login-password-input">
+              <svg class="login-input-lock"><use href="#lock"/></svg>
+              <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-hint password-error">
+              <button id="password-toggle" type="button" aria-label="Show password" aria-pressed="false"><svg><use href="#eye"/></svg></button>
+            </div>
+            <div class="login-password-help"><p class="login-hint" id="password-hint">Use the sample password for this demo.</p><button id="fill-password" class="login-text-button" type="button">Fill demo password</button></div>
+            <p class="login-error" id="password-error" role="alert" hidden></p>
+            <button class="login-primary" id="sign-in" type="submit">Sign in to workspace <svg><use href="#arrow"/></svg></button>
+          </form>
+          <button class="login-back login-text-button" id="change-account" type="button"><svg><use href="#arrow"/></svg> Use a different username</button>
+        </div>
+        <p class="login-note"><svg><use href="#lock"/></svg><span>Demo access. Use sample credentials only.</span></p>
+        <noscript><p>Enable JavaScript to try the demo sign-in.</p></noscript>
+      </section>
+      <section class="login-visual" aria-label="Nigeria oil and gas intelligence">
+        <div class="login-visual-copy"><p class="login-eyebrow">NIGERIA'S ENERGY, IN FOCUS</p><h2>Oil &amp; gas<br><span>intelligence.</span></h2><p>From the field to the bigger picture.<br>The insights that move decisions forward.</p></div>
+        <div class="login-illustration"><img src="assets/offshore-platform-3d.png" width="1341" height="1173" alt="Three-dimensional offshore oil platform with a supply vessel and a glowing flare" fetchpriority="high"></div>
+        <div class="login-visual-caption"><span></span> One connected view of Nigeria's energy sector</div>
+      </section>
+    </main>
+    <footer class="login-footer"><span>© <span id="login-year">2026</span> Africa Data Refinery</span><span>Clarity for the decisions that matter.</span></footer>
+  </div>
+</body>
+</html>
