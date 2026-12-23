@@ -4,8 +4,8 @@ Also writes dashboard/nigeria-oil-gas-dashboard.html, the whole dashboard in one
 file for sharing. Edit index.html, style.css and dashboard.js, not that copy.
 
 Run from anywhere:  python3 scripts/build_dashboard_results.py
-Needs only Python 3. Run scripts/build_oil_gas_monthly.py first if the source
-files have changed.
+Needs only Python 3. If the source files have changed, first run
+scripts/build_oil_gas_monthly.py and scripts/build_terminal_history.py.
 
 This is the "compute" step of the prototype. A model can replace or extend it,
 as long as it writes the same structure:
@@ -19,10 +19,12 @@ as long as it writes the same structure:
              has one entry per possible end month:
     cards          [{id, title, unit, ..., by_month}]
     gas_split, liquids_split  [{period, total, parts: [{series, value, share}]}]
+    terminals      [[average for each terminal]], in the order of terminals.monthly
     insights       [{oil_period, gas_period, items: [{title, detail, change, chart}]}]
   news       [{date, publisher, topic, title, url, collected}], newest first
   docs       {sources, examples, comparisons, care}: the figures on the Documentation page
-  terminals  production by terminal for the latest month in the terminal file
+  terminals  {source, monthly: {terminal: values}}, crude and condensate in kbd, one value
+             per month. Terminals with no output in any month are left out
 
 Every figure covers the whole chosen period. Up to one year is compared with the
 same months a year earlier; longer periods with the equal period just before.
@@ -35,7 +37,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "datasets/nigeria_oil_gas_monthly.csv"
-TERMINALS = ROOT / "datasets/crude_oil/dataminal/nigeria_oil_terminals_latest.csv"
+TERMINALS = ROOT / "datasets/crude_oil/nuprc_terminals_monthly.csv"
 NEWS = ROOT / "datasets/news/headlines.csv"
 OUT = ROOT / "dashboard/results.js"
 EARLIEST = 2  # first end month offered, so the shortest period is always complete
@@ -145,6 +147,18 @@ add("flared_share", "Flared share", "%",
      for i in range(n)], GAS, decimals=1)
 
 
+# Production by terminal: crude and condensate together, which adds up to total liquids
+by_terminal = {}
+for r in read(TERMINALS):
+    if r["period"] in months:
+        by_terminal.setdefault(r["terminal"], {})[r["period"]] = float(r["total_kbd"])
+# A terminal missing from an earlier year's file had not started yet
+terminals = {t: [v.get(m, 0) for m in months] for t, v in sorted(by_terminal.items()) if any(v.values())}
+for i, m in enumerate(months):
+    if abs(sum(v[i] for v in terminals.values()) - val("liquids", i)) > 0.5:
+        raise ValueError(f"{m}: terminals do not add up to total liquids. Run scripts/build_terminal_history.py")
+
+
 # Cautions shown beside the figures they affect
 series["value"]["caveat"] = "Export value is an estimate, not government revenue"
 for k in ("exports", "refinery", "imports"):
@@ -247,6 +261,10 @@ def results_for(w):
     gas_split = [split(i, "gas", GAS_USES) for i in range(n)]
     liquids_split = [split(i, "liquids", ["crude", "unblended", "blended"]) for i in range(n)]
 
+    def terminal_split(i):
+        k = window(i, w)
+        return [round(sum(v[j] * days[j] for j in k) / sum(days[j] for j in k), 2) for v in terminals.values()]
+
     # Insights: fixed rules, no hand-written conclusions
     def insight(title, key, i, unit, detail, chart, fn=None):
         """One row: '<title> rose to <value>', with the change on the earlier period."""
@@ -317,6 +335,7 @@ def results_for(w):
         ]}
 
     return {"cards": cards, "gas_split": gas_split, "liquids_split": liquids_split,
+            "terminals": [None if i < EARLIEST else terminal_split(i) for i in range(n)],
             "insights": [insights(i) for i in range(n)]}
 
 
@@ -329,16 +348,6 @@ news = sorted(read(NEWS), key=lambda r: r["date"], reverse=True)
 for r in news:
     if not r["url"].startswith("https://"):
         raise ValueError(f"News link must start with https://: {r['url']}")
-
-
-# --- Terminals ------------------------------------------------------------
-terminal_rows = read(TERMINALS)
-totals = {}
-for r in terminal_rows:
-    if r["liquid_type"] == "blend_total":  # already counted in its crude and condensate rows
-        continue
-    totals[r["terminal"]] = totals.get(r["terminal"], 0) + float(r["daily_average_bopd"]) / 1000
-ranked = sorted(((t, round(v, 2)) for t, v in totals.items() if v > 0), key=lambda x: -x[1])
 
 
 # --- Documentation page ---------------------------------------------------
@@ -454,8 +463,7 @@ results = {
     "periods": periods,
     "news": news,
     "docs": docs,
-    "terminals": {"month": terminal_rows[0]["period"][:7], "unit": "kbd",
-                  "source": OIL, "values": ranked},
+    "terminals": {"source": OIL, "monthly": terminals},
 }
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text("window.RESULTS = " + json.dumps(results, ensure_ascii=False, separators=(",", ":"))
@@ -467,6 +475,7 @@ for tag, file, wrap in [
         ('<link rel="stylesheet" href="style.css">', "style.css", "style"),
         ('<script src="results.js"></script>', "results.js", "script"),
         ('<script src="docs.js"></script>', "docs.js", "script"),
+        ('<script src="ask.js"></script>', "ask.js", "script"),
         ('<script src="dashboard.js"></script>', "dashboard.js", "script")]:
     if tag not in page:
         raise ValueError(f"index.html no longer contains {tag}")
@@ -476,5 +485,5 @@ SHARE = OUT.parent / "nigeria-oil-gas-dashboard.html"
 SHARE.write_text(page, encoding="utf-8")
 
 print(f"Wrote {OUT.relative_to(ROOT)}: {n} months ({months[0]} to {months[-1]}), "
-      f"{len(series)} series, {len(periods)} period lengths, {len(ranked)} terminals.")
+      f"{len(series)} series, {len(periods)} period lengths, {len(terminals)} terminals.")
 print(f"Wrote {SHARE.relative_to(ROOT)}")

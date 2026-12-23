@@ -29,6 +29,7 @@
       <div class="segment" id="presets" role="group" aria-label="Period shown"></div>
       <div class="period"><span id="start"></span><select id="end" aria-label="Last month shown"></select></div>
     </div>
+    <button class="ask-open" id="ask-open" type="button" aria-expanded="false" aria-controls="ask"></button>
   </div>
   <div id="past" role="status"></div>
 </header>
@@ -36,10 +37,12 @@
   <div id="board"></div>
 </main>
 </div>
+<aside class="ask" id="ask" aria-labelledby="ask-title" hidden></aside>
 </div>
 <div id="tip" class="tip" hidden></div>
 <script src="results.js"></script>
 <script src="docs.js"></script>
+<script src="ask.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

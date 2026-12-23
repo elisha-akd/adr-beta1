@@ -41,8 +41,8 @@
     { items: [
       { id: 'all', title: 'Overview', icon: 'M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z' }] },
     { group: 'Energy', items: [
-      { id: 'oil', title: 'Crude oil', icon: 'M10 2.5s5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 5-9 5-9z' },
-      { id: 'gas_view', title: 'Natural Gas', icon: 'M10 2.5c.5 3 4.5 4.7 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3 1.8-4 .5 1.3 1.2 1.8 1.7 1.8.6-2 .2-4.5 1-6.8z' }] },
+      { id: 'oil', title: 'Crude oil', icon: 'M10 2C8.9 4.8 4.1 8 4.1 12.2a5.9 5.9 0 0 0 11.8 0C15.9 8 11.1 4.8 10 2zM7.1 12.4a2.9 2.9 0 0 0 2.9 2.9' },
+      { id: 'gas_view', title: 'Natural Gas', icon: 'M7 11.7a2.15 2.15 0 0 0 2.15-2.15c0-1.19-.43-1.72-.86-2.58-.92-1.84-.19-3.49 1.72-5.16.43 2.15 1.72 4.21 3.44 5.59s2.58 3.01 2.58 4.73a6.02 6.02 0 1 1-12.04 0c0-.99.37-1.97.86-2.58A2.15 2.15 0 0 0 7 11.7z' }] },
     { group: 'Reference', items: [
       { id: 'news', title: 'News', icon: 'M3 4h11v12H4.5A1.5 1.5 0 0 1 3 14.5zM14 8h3v6.5a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13h3', page: newsPage },
       { id: 'docs', title: 'Documentation', page: docsPage, icon: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M7.5 10h5M7.5 13h5' }] },
@@ -252,14 +252,14 @@
   }
 
   // --- Source icon ---------------------------------------------------------
-  function sourceIcon(title, keys, terminalMonth) {
-    const used = terminalMonth ? [terminals.source] : [...new Set(keys.flatMap(k => series[k].sources))];
+  function sourceIcon(title, keys) {
+    const used = !keys.length ? [terminals.source] : [...new Set(keys.flatMap(k => series[k].sources))];
     const details = used.map(id => {
       // Name the measures only when a card draws on more than one source
       const mine = keys.filter(k => series[k].sources.length === 1 && series[k].sources[0] === id);
       const last = Math.max(...Object.values(series).filter(v => v.sources[0] === id && v.sources.length === 1)
         .map(v => v.values.findLastIndex(x => x != null)));
-      return { ...sources[id], latest: terminalMonth || name(last),
+      return { ...sources[id], latest: name(last),
         used: used.length > 1 && mine.length ? `Used for: ${mine.map(k => series[k].label).join(', ')}` : '' };
     });
     const caveats = [...new Set(keys.map(k => series[k].caveat).filter(Boolean))];
@@ -450,7 +450,11 @@
   }
 
   function chartTable(chart) {
-    if (chart.terminals) return table(['Terminal', 'kbd', 'Share'], terminals.values.map(([t, v]) => [t, number(v, 1), terminalShare(v)]));
+    if (chart.terminals) {
+      const { rows, compared } = terminalRows();
+      return table(['Terminal', 'kbd', 'Share', ...(compared ? ['Change'] : [])],
+        rows.map(r => [r.name, number(r.value, 1), r.share, ...(compared ? [signed(r.change)] : [])]));
+    }
     const keys = chart.panels.flatMap(p => p.keys), rows = [];
     for (let i = state.to; i >= state.from; i--) {
       rows.push([name(i), ...keys.map(k => at(k, i) == null ? '–' : number(at(k, i), series[k].decimals)), noteFor(keys, i) || '']);
@@ -458,17 +462,31 @@
     return table(['Month', ...keys.map(k => `${series[k].label} (${series[k].unit})`), 'Note'], rows);
   }
 
-  const terminalShare = v => `${number(100 * v / terminals.values.reduce((t, x) => t + x[1], 0), 1)}%`;
+  const signed = v => `${v < -.05 ? '−' : v > .05 ? '+' : ''}${number(Math.abs(v), 1)}`;
+
+  // Each terminal's average for the chosen period, largest first, and its change in kbd
+  function terminalRows() {
+    const { terminals: averages, months: w } = chosen(), lag = Math.max(12, w), start = state.to - lag;
+    const now = averages[state.to], then = start - w + 1 >= 0 ? averages[start] : null, sum = now.reduce((t, v) => t + v, 0);
+    const rows = Object.keys(terminals.monthly).map((name, i) => ({ name, value: now[i], share: `${number(100 * now[i] / sum, 1)}%`, change: then && now[i] - then[i] }))
+      .filter(r => r.value > 0 || r.change).sort((a, b) => b.value - a.value);
+    return { rows, sum, compared: !!then };
+  }
 
   function terminalBody() {
-    const all = terminals.values, share = terminalShare;
-    const shown = all.slice(0, 14), rest = all.slice(14), restSum = rest.reduce((t, v) => t + v[1], 0);
-    const scale = Math.max(all[0][1], restSum);
-    const row = (label, v, cls = '') => h('div', { class: `bar ${cls}`, title: `${label}: ${number(v, 1)} kbd, ${share(v)} of the total` }, h('span', {}, label),
+    const { rows, sum, compared } = terminalRows(), all = rows.filter(r => r.value > 0);
+    const shown = all.slice(0, 14), rest = all.slice(14), restSum = rest.reduce((t, r) => t + r.value, 0);
+    const share = v => `${number(100 * v / sum, 1)}%`;
+    const scale = Math.max(all[0].value, restSum);
+    const row = (label, v, cls = '', extra = '') => h('div', { class: `bar ${cls}`, title: `${label}: ${number(v, 1)} kbd, ${share(v)} of the total${extra}` }, h('span', {}, label),
       h('div', { class: 'track' }, h('div', { class: 'fill', style: `width:${96 * v / scale}%` })), h('b', {}, number(v)));
     const place = v => 96 * v / scale, marks = [...Array(Math.floor(scale / 100) + 1).keys()].map(i => i * 100);
-    return h('div', { class: 'bars', style: `--every:${place(50)}%` }, ...shown.map(([t, v]) => row(t, v)), row(`${rest.length} other terminals`, restSum, 'rest'),
-      h('div', { class: 'bar scale', 'aria-hidden': 'true' }, h('span', {}), h('div', {}, ...marks.map(v => h('span', { style: `left:${place(v)}%` }, number(v))))));
+    const moves = compared ? [...rows].sort((a, b) => b.change - a.change) : [], up = moves[0], down = moves.at(-1);
+    const most = [up?.change > .05 ? `Biggest rise: ${up.name}, ${signed(up.change)} kbd` : '', down?.change < -.05 ? `Biggest fall: ${down.name}, ${signed(down.change)} kbd` : ''].filter(Boolean);
+    return [h('div', { class: 'bars', style: `--every:${place(50)}%` },
+      ...shown.map(r => row(r.name, r.value, '', compared ? `, ${signed(r.change)} kbd from ${chosen().compare}` : '')), row(`${rest.length} other terminals`, restSum, 'rest'),
+      h('div', { class: 'bar scale', 'aria-hidden': 'true' }, h('span', {}), h('div', {}, ...marks.map(v => h('span', { style: `left:${place(v)}%` }, number(v)))))),
+    most.length ? h('p', { class: 'muted moves' }, `${most.join('. ')}. Compared with ${chosen().compare}.`) : null].filter(Boolean);
   }
 
   // --- Reference pages --------------------------------------------
@@ -486,14 +504,13 @@
     const cell = (label, cls, ...body) => h('div', { class: cls }, h('span', { class: 'cap' }, label), ...body);
 
     const dates = news.map(x => x.date).sort(), day = d => `${+d.slice(8)} ${NAMES[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
-    const tMonth = `${NAMES[+terminals.month.slice(5) - 1]} ${terminals.month.slice(0, 4)}`;
     const sourceRows = docs.sources.map(d => {
       const src = sources[d.id];
       return h('article', { class: 'source-row' },
         h('div', {}, h('h3', {}, src.dataset), h('p', { class: 'muted' }, src.publisher),
           h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, 'Visit publisher', h('span', { 'aria-hidden': 'true' }, ' ↗'), h('span', { class: 'sr' }, ' (opens in a new tab)'))),
         cell('Supplies', '', h('p', {}, d.supplies.map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(', ')), src.note ? h('p', { class: 'muted' }, src.note) : null),
-        cell('Covers', '', h('p', {}, d.covers), d.id === terminals.source ? h('p', { class: 'muted' }, `By terminal: ${tMonth} only`) : null),
+        cell('Covers', '', h('p', {}, d.covers)),
         cell('Unit', '', unitButton(d.unit)));
     });
     sourceRows.push(h('article', { class: 'source-row' },
@@ -620,19 +637,17 @@
       render();
       document.querySelector(`#chart-${chart.id} .tools button`).focus({ preventScroll: true });
     } }, asTable ? 'View chart' : 'View table');
-    const tMonth = `${NAMES[+terminals.month.slice(5) - 1]} ${terminals.month.slice(0, 4)}`;
     const card = h('article', { class: `card ${chart.cls || ''}`, id: `chart-${chart.id}` },
       h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title),
-        h('p', { class: 'muted' }, chart.terminals ? state.to < LAST ? h('b', { class: 'off' }, `Shows ${tMonth}, not the period you selected`)
-          : `Crude and condensate, kbd. ${tMonth} only, not affected by the time period`
+        h('p', { class: 'muted' }, chart.terminals ? `Crude and condensate, kbd. ${chosen().liquids_split[state.to].period}, daily average`
           : chart.pie ? `${chosen().liquids_split[state.to].period}, daily average` : chart.sub)),
         h('div', { class: 'tools' }, chart.terminals || chart.pie ? null : month, toggle,
-          sourceIcon(chart.title, chart.terminals ? [] : keys, chart.terminals && tMonth))));
+          sourceIcon(chart.title, keys))));
     // The chart always sets the size of the card. A table lies over it and scrolls, so no other card moves.
     const body = h('div', { class: `body ${asTable ? 'covered' : ''}`, ...(asTable && { inert: '' }) });
     card.append(h('div', { class: 'swap' }, body, asTable ? chartTable(chart) : null));
     if (chart.terminals) {
-      body.append(terminalBody());
+      body.append(...terminalBody());
       return { card, mount() {} };
     }
     const end = latest(keys);
@@ -737,8 +752,52 @@
     menuState();
   });
   $('shade').addEventListener('click', closeDrawer);
+  // The line under the top bar shows only once the page slides beneath it
+  const scrolled = () => root.toggle('scrolled', scrollY > 4);
+  addEventListener('scroll', scrolled, { passive: true });
+  scrolled();
   small.addEventListener('change', () => { root.remove('drawer'); menuState(); });
   menuState();
+
+  // --- Ask the data ---------------------------------------------------------
+  // ask.js works out the answers. This part only shows them.
+  const beside = matchMedia('(min-width: 1500px)'); // wide enough for the panel to sit next to the charts
+  let memory = null;
+  function toggleAsk(open) {
+    $('ask').hidden = !open;
+    $('ask-open').setAttribute('aria-expanded', open);
+    (open ? $('ask-text') : $('ask-open')).focus({ preventScroll: true });
+  }
+  function ask(question) {
+    if (!question.trim()) return;
+    const r = window.ASK.answer(question, { from: state.from, to: state.to }, memory), log = $('ask-log');
+    if (r.memory) memory = r.memory;
+    const leave = fn => () => { if (!beside.matches) toggleAsk(false); fn(); };
+    const more = r.chart ? h('button', { type: 'button', class: 'link', onclick: leave(() => goTo(r.chart)) }, 'Show the chart')
+      : r.page ? h('button', { type: 'button', class: 'link', onclick: leave(() => setView(r.page)) }, r.page === 'news' ? 'Open News' : 'Open Documentation') : null;
+    const from = r.sources.map(id => sources[id].publisher.replace(/.*\((.+)\)$/, '$1')).join(', ');
+    const reply = h('div', { class: 'reply' }, h('p', {}, r.text),
+      r.table ? table(r.table.head, r.table.rows) : null,
+      r.links ? h('ul', {}, ...r.links.map(x => h('li', {}, h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.title, h('span', { class: 'sr' }, ' (opens in a new tab)')), h('span', { class: 'muted' }, x.by)))) : null,
+      ...r.notes.map(t => h('p', { class: 'muted' }, t)),
+      r.suggest ? suggestions() : null,
+      from || more ? h('div', { class: 'foot' }, h('span', { class: 'muted' }, from ? `Source: ${from}` : ''), more) : null);
+    const asked = h('p', { class: 'asked' }, h('span', { class: 'sr' }, 'You asked: '), question.trim());
+    log.append(asked, reply);
+    log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
+  }
+  const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
+  $('ask-open').append(icon('M3 4.5h14V14H9l-3.5 3v-3H3z'), h('span', {}, 'Ask the data'));
+  $('ask-open').addEventListener('click', () => toggleAsk($('ask').hidden));
+  $('ask').append(
+    h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, 'Ask the data'),
+      h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon('M5 5l10 10M15 5L5 15'))),
+    h('div', { class: 'ask-log', id: 'ask-log', role: 'log', 'aria-label': 'Answers', tabindex: 0 },
+      h('div', { class: 'reply' }, h('p', {}, 'Ask about the oil and gas figures on this dashboard. Every answer is looked up in its data.'), suggestions())),
+    h('form', { onsubmit: e => { e.preventDefault(); ask($('ask-text').value); $('ask-text').value = ''; } },
+      h('input', { id: 'ask-text', type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Ask a question', 'aria-label': 'Your question' }),
+      h('button', { type: 'submit' }, 'Ask')));
+  $('ask').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); toggleAsk(false); } });
 
   // This is a sample profile, not an authenticated session.
   let demoProfile = null;
@@ -749,9 +808,10 @@
   $('profile').append(h('span', { class: 'avatar' }, icon('M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.8 17c.6-3 3-4.7 6.2-4.7s5.6 1.7 6.2 4.7')),
     h('span', { class: 'label' }, h('b', {}, demoProfile ? demoProfile.name : 'Your account'),
       h('span', { class: 'muted' }, demoProfile ? `${demoProfile.role} · Demo` : 'Not signed in')));
-  $('profile').after(h('a', { class: 'item', href: 'login.html', style: 'text-decoration:none', onclick: () => {
+  // The sign-in page is dormant: nothing links to it, and the dashboard opens without it.
+  if (demoProfile) $('profile').after(h('a', { class: 'item', href: 'login.html', style: 'text-decoration:none', onclick: () => {
     try { sessionStorage.removeItem('adr-demo-profile'); } catch { /* Storage may be unavailable. */ }
-  } }, icon('M8 3H4v14h4M10 10h7m-3-3 3 3-3 3'), h('span', { class: 'label' }, demoProfile ? 'Sign out of demo' : 'Try demo sign-in')));
+  } }, icon('M8 3H4v14h4M10 10h7m-3-3 3 3-3 3'), h('span', { class: 'label' }, 'Sign out of demo')));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeDrawer();
   });
