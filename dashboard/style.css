@@ -122,6 +122,7 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .parts { list-style: none; padding: 0; margin: 20px 0 14px; display: flex; flex-wrap: wrap; gap: 14px 44px; }
 .parts li { display: flex; flex-direction: column; }
 .parts .name { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.parts i { width: 10px; height: 10px; border-radius: 3px; }
 .parts b { font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
 .whole { flex-direction: row; gap: 3px; padding: 10px; margin: 0 0 4px; }
 .whole div { height: 14px; min-width: 4px; flex-basis: 0; border-radius: 5px; }
@@ -130,10 +131,6 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .ring { flex: 1 1 0; max-width: 340px; align-self: stretch; justify-content: center; align-items: center; margin: 0; padding: 16px; }
 .plot.ring svg { width: 100%; max-width: 230px; height: auto; }
 .pie .parts { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 12px; margin: 14px 0 0; }
-/* A pie in a full-width card has room to lay its labels out in columns */
-.wide .pie { justify-content: flex-start; }
-.wide .pie > :last-child { flex: 2 1 0; min-width: 0; }
-.wide .pie .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 48px; margin-top: 24px; }
 /* The slice colour, deepened a little so the words stay readable */
 .pie .name, .pie .parts b { color: color-mix(in srgb, var(--c) 72%, var(--ink)); }
 /* Name on top, then the share on the left and the volume on the right */
