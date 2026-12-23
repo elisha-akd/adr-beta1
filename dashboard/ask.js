@@ -287,7 +287,7 @@
     const m = moved(b.v, a.v, unit);
     const extra = k === 'value' && a.months !== b.months ? [`These periods have different lengths (${a.months} and ${b.months} months), so the totals are not like for like.`] : [];
     return say(`${label(k)} ${m.word}${m.by ? ` ${m.by}` : ''}, from ${amount(a.v, unit)} in ${span(a.from, a.to)} to ${amount(b.v, unit)} in ${span(b.from, b.to)}.`, {
-      table: order.length > 2 ? { head: ['Period', `${series[k].label} (${unit})`], rows: order.map(([f]) => [span(f.from, f.to), amount(f.v, unit)]) } : null,
+      table: order.length > 2 ? { head: ['Period', `${series[k].label} in ${unit}`], rows: order.map(([f]) => [span(f.from, f.to), amount(f.v, unit)]) } : null,
       notes: [...extra, ...order.flatMap(([f, p]) => shortfall(k, p, f)).slice(0, 1), ...dataNotes([k], fs)], sources: sourceIds([k]), chart: CHART[k] });
   }
 
@@ -364,7 +364,7 @@
     const list = low ? [...all].reverse().slice(0, 5) : all.slice(0, 8), five = all.slice(0, 5).reduce((t, r) => t + r[1], 0);
     return say(low ? `${list[0][0]} produced the least of the ${all.length} terminals with output in ${span(p.from, p.to)}, averaging ${amount(list[0][1], 'kbd')}.`
       : `${list[0][0]} produced the most in ${span(p.from, p.to)}, averaging ${amount(list[0][1], 'kbd')}, or ${share(list[0][1])} of the total. The top five of ${all.length} terminals made up ${share(five)}.`,
-    { table: { head: ['Terminal', 'kbd', 'Share'], rows: list.map(([t, v]) => [t, number(v, 1), share(v)]) }, notes: [INCLUDES], ...T });
+    { table: { head: ['Terminal', 'Output in kbd', 'Share'], rows: list.map(([t, v]) => [t, number(v, 1), share(v)]) }, notes: [INCLUDES], ...T });
   }
 
   function countTerminals(p) {
@@ -387,7 +387,7 @@
   function terminalExtreme(t, p, low) {
     const v = terminals.monthly[t], list = range(p).sort((a, b) => low ? v[a] - v[b] : v[b] - v[a]);
     return say(`${t} was ${low ? 'lowest' : 'highest'} in ${name(list[0])}, at ${amount(v[list[0]], 'kbd')}. That is out of ${list.length} months, ${span(p.from, p.to)}.`,
-      { table: { head: [low ? 'Lowest months' : 'Highest months', 'kbd'], rows: list.slice(0, 5).map(i => [name(i), number(v[i], 1)]) }, notes: [INCLUDES], ...T });
+      { table: { head: [low ? 'Lowest months' : 'Highest months', 'Output in kbd'], rows: list.slice(0, 5).map(i => [name(i), number(v[i], 1)]) }, notes: [INCLUDES], ...T });
   }
 
   function terminalsCompared(names, ps) {
@@ -399,7 +399,7 @@
     }
     const rows = names.map(t => [t, terminalFigure(t, ps[0])]).sort((a, b) => b[1] - a[1]);
     return say(`${rows[0][0]} produced more than ${rows[1][0]} in ${span(ps[0].from, ps[0].to)}: ${amount(rows[0][1], 'kbd')} against ${amount(rows[1][1], 'kbd')}.`,
-      { table: rows.length > 2 ? { head: ['Terminal', 'kbd'], rows: rows.map(([t, v]) => [t, number(v, 1)]) } : null, notes: [INCLUDES], ...T });
+      { table: rows.length > 2 ? { head: ['Terminal', 'Output in kbd'], rows: rows.map(([t, v]) => [t, number(v, 1)]) } : null, notes: [INCLUDES], ...T });
   }
 
   // Which terminals account for a change in production

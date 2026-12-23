@@ -76,13 +76,16 @@ for p, r in price_rows.items():
 
 
 # --- Export check -------------------------------------------------------
+def stock_change(p):
+    """Barrels a day (thousands) added to crude stocks in the month. Negative means drawn down."""
+    return (jodi["KBBL", "CLOSTLV"][p] - jodi["KBBL", "CLOSTLV"][shift(p, -1)]) / days(p)
+
+
 def export_mismatch(p):
     """Barrels a day (thousands) that JODI's own figures leave unexplained."""
     v = {f: jodi["KBBL", f][p]
-         for f in ("INDPROD", "TOTIMPSB", "REFINOBS", "TOTEXPSB", "CLOSTLV")}
-    stock_change = v["CLOSTLV"] - jodi["KBBL", "CLOSTLV"][shift(p, -1)]
-    return (v["INDPROD"] + v["TOTIMPSB"] - v["REFINOBS"] - v["TOTEXPSB"]
-            - stock_change) / days(p)
+         for f in ("INDPROD", "TOTIMPSB", "REFINOBS", "TOTEXPSB")}
+    return (v["INDPROD"] + v["TOTIMPSB"] - v["REFINOBS"] - v["TOTEXPSB"]) / days(p) - stock_change(p)
 
 
 # --- Join ---------------------------------------------------------------
@@ -124,6 +127,7 @@ for p in periods:
             sum(exports[shift(p, -i)] for i in range(3)) / 3, 1),
         "refinery_intake_kbd": refinery[p],
         "crude_imports_kbd": imports[p],
+        "crude_stock_change_kbd": round(stock_change(p), 1),
         "gas_production_mmscfd": (
             round(float(g["production_mmscf_per_day"]), 3) if g else ""),
         "associated_gas_mmscfd": mmscfd("associated_gas_mmscf"),
