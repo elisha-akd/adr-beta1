@@ -45,7 +45,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .flag { width: 24px; height: 12px; margin-left: 9px; flex: none; border-radius: 1.5px; box-shadow: 0 0 0 1px var(--line); }
 #views { flex: 1; overflow-y: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; }
 #views .group:last-child { margin-top: auto; } /* Reference sits at the bottom */
-.group p { font-size: 11px; font-weight: 600; color: var(--ink-2); padding: 14px 8px 5px; }
+.group p { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); padding: 14px 8px 5px; }
 .item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; background: none; text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .item svg { flex: none; }
 .item:not(.profile):hover { background: var(--hover); color: var(--ink); }
@@ -443,8 +443,9 @@ window.DOCS = {
   const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const UNITS = { kbd: 'Thousand barrels a day (kbd)', mmscfd: 'Million cubic feet a day (mmscfd)' };
 
+  // Each section shows on the overview and on its own page
   const SECTIONS = [
-    { id: 'oil', title: 'Oil supply and refining', charts: [
+    { page: 'oil', title: 'Oil supply and refining', charts: [
       { id: 'liquids', title: 'Crude and condensate production', sub: UNITS.kbd, pie: true,
         panels: [{ keys: ['crude', 'unblended', 'blended'], colors: ['--c1', '--c2', '--c3'] }] },
       { id: 'terminals', title: 'Production by terminal', terminals: true, cls: 'tall' },
@@ -452,13 +453,13 @@ window.DOCS = {
         panels: [
           { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 105, scaleWith: ['refinery', 'imports'] },
           { type: 'line', keys: ['imports'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] }] }] },
-    { id: 'earnings_view', title: 'Export earnings', charts: [
+    { page: 'oil', title: 'Export earnings', charts: [
       { id: 'earnings', title: 'Export volume × price = export value', sub: 'Three measures on one timeline', cls: 'wide', fine: true,
         panels: [
           { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 140 },
           { type: 'line', keys: ['price'], colors: ['--c3'], height: 110 },
           { type: 'bar', keys: ['value'], colors: ['--c3'], height: 140 }] }] },
-    { id: 'gas_view', title: 'Gas', charts: [
+    { page: 'gas_view', title: 'Natural Gas', charts: [
       { id: 'gas_split', title: 'Gas output by use', shares: true, cls: 'wide' },
       { id: 'gas_sources', title: 'Where gas comes from', sub: UNITS.mmscfd,
         panels: [{ type: 'stack', keys: ['nonassociated', 'associated'], colors: ['--c2', '--c1'], height: 230, keyLines: 2 }] },
@@ -473,11 +474,11 @@ window.DOCS = {
 
   // Pages in the sidebar
   const PAGES = [
-    { group: 'Dashboards', items: [
-      { id: 'all', title: 'Overview', icon: 'M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z' },
-      { id: 'oil', title: 'Oil supply and refining', icon: 'M10 2.5s5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 5-9 5-9z' },
-      { id: 'earnings_view', title: 'Export earnings', icon: 'M3 17h14M5 14V9.5M10 14V4M15 14V7' },
-      { id: 'gas_view', title: 'Gas', icon: 'M10 2.5c.5 3 4.5 4.7 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3 1.8-4 .5 1.3 1.2 1.8 1.7 1.8.6-2 .2-4.5 1-6.8z' }] },
+    { items: [
+      { id: 'all', title: 'Overview', icon: 'M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z' }] },
+    { group: 'Energy', items: [
+      { id: 'oil', title: 'Crude oil', icon: 'M10 2.5s5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 5-9 5-9z' },
+      { id: 'gas_view', title: 'Natural Gas', icon: 'M10 2.5c.5 3 4.5 4.7 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3 1.8-4 .5 1.3 1.2 1.8 1.7 1.8.6-2 .2-4.5 1-6.8z' }] },
     { group: 'Reference', items: [
       { id: 'news', title: 'News', icon: 'M3 4h11v12H4.5A1.5 1.5 0 0 1 3 14.5zM14 8h3v6.5a1.5 1.5 0 0 1-3 0M6 7.5h5M6 10.5h5M6 13h3', page: newsPage },
       { id: 'docs', title: 'Documentation', page: docsPage, icon: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M7.5 10h5M7.5 13h5' }] },
@@ -723,7 +724,7 @@ window.DOCS = {
   // --- Cards --------------------------------------------------------------
   function goTo(id) {
     const section = SECTIONS.find(g => g.charts.some(c => c.id === id));
-    if (state.view !== 'all' && state.view !== section.id) { state.view = 'all'; render(); }
+    if (state.view !== 'all' && state.view !== section.page) { state.view = 'all'; render(); }
     const card = $(`chart-${id}`);
     card.scrollIntoView({ block: 'start' });
     card.classList.add('found');
@@ -1047,11 +1048,11 @@ window.DOCS = {
       parts.push(h('section', { class: 'section top', 'aria-label': 'At a glance' },
         h('div', { class: 'kpis' }, ...LEADS.map(leadCard)), feedCard()));
     }
-    for (const g of SECTIONS) {
-      if (state.view !== 'all' && state.view !== g.id) continue;
+    const shown = SECTIONS.filter(g => state.view === 'all' || state.view === g.page);
+    for (const g of shown) {
       const built = g.charts.map(chartCard);
       mounts.push(...built);
-      parts.push(h('section', { class: 'section' }, h('h2', { class: state.view === 'all' ? '' : 'sr' }, g.title), h('div', { class: 'grid' }, ...built.map(b => b.card))));
+      parts.push(h('section', { class: 'section' }, h('h2', { class: shown.length > 1 ? '' : 'sr' }, g.title), h('div', { class: 'grid' }, ...built.map(b => b.card))));
     }
     const page = PAGE[state.view], timed = !page.page; // does the period change anything here?
     if (page.page) parts.push(page.page());
@@ -1095,7 +1096,7 @@ window.DOCS = {
   }
   function drawMenu() {
     const focused = document.activeElement?.dataset?.id;
-    $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, h('p', { class: 'label' }, g.group), ...g.items.map(p =>
+    $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, g.group ? h('p', { class: 'label' }, g.group) : null, ...g.items.map(p =>
         h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view ? 'page' : 'false',
           onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))))));
     if (focused) $('views').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
