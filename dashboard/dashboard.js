@@ -533,38 +533,72 @@
       unitsPanel());
   }
 
-  // Side panel explaining every unit and measure
-  function unitsPanel() {
-    return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
-      h('h2', { id: 'units-title' }, 'Units and measurements'),
-      h('div', { class: 'segment', id: 'units-tabs', role: 'group', 'aria-label': 'Topic' },
-        ...Object.keys(window.DOCS).map((t, i) => h('button', { type: 'button', 'aria-pressed': i === 0, onclick: () => showTopic(t) }, t))),
-      h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' }, definitions(Object.keys(window.DOCS)[0])));
-  }
-
   const unitButton = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
 
-  // Every entry has the same layout: the term, then labelled rows
-  function definitions(topic) {
-    const row = (label, value) => value ? h('div', {}, h('dt', {}, label), h('dd', {}, value)) : null;
-    return h('div', {}, ...window.DOCS[topic].map(([term, second, meaning, example]) =>
-      h('article', { class: 'entry', 'data-term': term }, h('h3', {}, term),
-        h('dl', {}, ...(topic === 'Units'
-          ? [row('Full name', second), row('Meaning', meaning), row('Example', example)]
-          : [row('Meaning', meaning), row('Unit', second ? unitButton(second) : null)])))));
+  // Side panel in two sections: units (how things are measured), then measurements (what is measured)
+  function unitsPanel() {
+    const { units, measurements } = window.DOCS, groups = Object.keys(measurements);
+    // Every entry has the same layout: the term, then labelled rows
+    const entry = (tag, term, ...rows) => h('article', { class: 'entry', 'data-term': term,
+      'data-search': [term, ...rows.filter(([label]) => label === 'Full name' || label === 'Meaning').map(r => r[1])].join(' ').toLowerCase() }, h(tag, {}, term),
+      h('dl', {}, ...rows.filter(([, value]) => value).map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))));
+    const section = (id, title, intro, ...body) => h('section', { id, 'aria-labelledby': `${id}-title` },
+      h('div', { class: 'section-head' }, h('h3', { id: `${id}-title` }, title), h('p', {}, intro)), ...body);
+    const jump = (id, title) => h('button', { type: 'button', class: 'link', onclick: () => showSection(id) }, title);
+
+    return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
+      h('h2', { id: 'units-title' }, 'Units and measurements'),
+      h('input', { type: 'search', id: 'units-search', placeholder: 'Search terms', 'aria-label': 'Search units and measurements', autocomplete: 'off', spellcheck: 'false',
+        oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearSearch(); } }),
+      h('p', { class: 'muted', id: 'units-count', role: 'status' }),
+      h('nav', { class: 'units-nav', id: 'units-nav', 'aria-label': 'Units and measurements' },
+        jump('list-units', 'Units'), jump('list-measurements', 'Measurements'),
+        h('span', {}, ...groups.map(g => jump(`list-${g}`, g)))),
+      h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' },
+        section('list-units', 'Units', 'How things are measured: the short forms shown next to figures.',
+          ...units.map(([term, name, meaning, example]) => entry('h4', term, ['Full name', name], ['Meaning', meaning], ['Example', example]))),
+        section('list-measurements', 'Measurements', 'What is being measured: the figures shown on the dashboard.',
+          ...groups.map(g => h('section', { id: `list-${g}`, 'aria-labelledby': `list-${g}-title` },
+            h('h4', { class: 'group-head', id: `list-${g}-title` }, g),
+            ...measurements[g].map(([term, unit, meaning]) => entry('h5', term, ['Meaning', meaning], ['Unit', unit ? unitButton(unit) : null])))))));
   }
 
-  function showTopic(topic) {
-    for (const b of $('units-tabs').children) b.setAttribute('aria-pressed', b.textContent === topic);
-    $('units-list').replaceChildren(definitions(topic));
-    $('units-list').scrollTop = 0;
+  // Show only entries whose term, full name or meaning contains every word typed
+  function searchTerms(text) {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean), list = $('units-list');
+    let found = 0;
+    for (const e of list.querySelectorAll('.entry')) {
+      e.hidden = !words.every(w => e.dataset.search.includes(w));
+      if (!e.hidden) found++;
+    }
+    for (const s of list.querySelectorAll('section')) s.hidden = !s.querySelector('.entry:not([hidden])');
+    $('units-nav').hidden = words.length > 0;
+    $('units-count').textContent = !words.length ? '' : found ? `${found} ${found === 1 ? 'result' : 'results'}` : `Nothing matches “${text.trim()}”`;
+    list.hidden = !found;
+    list.scrollTop = 0;
+  }
+  function clearSearch() {
+    if (!$('units-search').value) return;
+    $('units-search').value = '';
+    searchTerms('');
+  }
+
+  // The list scrolls by itself beside the page, but scrolls with the page on small screens
+  function showSection(id) {
+    clearSearch();
+    const list = $('units-list'), e = $(id);
+    list.focus({ preventScroll: true });
+    if (list.scrollHeight > list.clientHeight) list.scrollTop += e.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    else e.scrollIntoView();
   }
 
   // Point out one unit in the panel
   function showUnit(unit) {
-    showTopic('Units');
-    const row = [...$('units-list').querySelectorAll('[data-term]')].find(e => e.dataset.term === unit);
-    $('units-list').focus({ preventScroll: true });
+    clearSearch();
+    const list = $('units-list');
+    list.querySelector('.found')?.classList.remove('found');
+    const row = [...$('list-units').querySelectorAll('[data-term]')].find(e => e.dataset.term === unit);
+    list.focus({ preventScroll: true });
     if (!row) return $('units').scrollIntoView({ block: 'nearest' });
     row.classList.add('found');
     row.scrollIntoView({ block: 'nearest' });

@@ -286,14 +286,27 @@ main:has(.docs) { max-width: none; }
 
 .units { position: sticky; top: 69px; max-height: calc(100dvh - 85px); padding: 16px 0 0; scroll-margin-top: 69px; outline: 0; }
 .units h2 { font-size: 16px; font-weight: 600; letter-spacing: -.2px; padding: 0 20px; }
-#units-tabs { margin: 12px 20px 16px; align-self: flex-start; }
+#units-search { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; margin: 12px 20px 0; padding: 8px 12px; min-width: 0; }
+#units-search::placeholder { color: var(--ink-2); opacity: 1; }
+#units-count { padding: 10px 20px 14px; }
+#units-count:empty { padding: 0; }
+.units-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 20px 16px; }
+.units-nav .link { margin: 0; font-size: 13px; }
+.units-nav span { display: flex; gap: 12px; padding-left: 16px; border-left: 1px solid var(--line); }
+.units-nav span .link { font-weight: 500; }
 #units-list { overflow-y: auto; flex: 1; min-height: 0; padding: 0 20px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
 #units-list:focus-visible { outline-offset: -2px; }
+#units-list section { scroll-margin-top: 72px; }
+.section-head { margin: 0 -20px; padding: 20px; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.section-head h3 { font-size: 18px; letter-spacing: -.3px; }
+.section-head p { margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+/* Stays in view while its entries scroll past */
+.group-head { position: sticky; top: 0; z-index: 1; margin: 0 -20px; padding: 10px 20px; font-size: 15px; font-weight: 600; color: var(--accent); background: var(--surface); border-bottom: 1px solid var(--line); }
 /* One layout for every entry: the term on top, then labels on the left and text on the right */
 .entry { margin: 0 -20px; padding: 20px; scroll-margin: 72px 0 16px; }
-.entry + .entry { border-top: 1px solid var(--line); }
+.entry { border-bottom: 1px solid var(--line); }
 .entry.found { background: var(--accent-wash); }
-.entry h3 { font-size: 17px; line-height: 1.3; letter-spacing: -.2px; }
+.entry h4, .entry h5 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -.2px; }
 .entry dl { display: grid; gap: 8px; margin: 10px 0 0; }
 .entry dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .entry dt { font-size: 12px; color: var(--ink-2); }
@@ -392,10 +405,10 @@ window.RESULTS = {"engine":"Fixed rules","months":["2021-01","2021-02","2021-03"
 <script>
 // Wording for the units and measurements panel. Figures on the Documentation
 // page itself are calculated in scripts/build_dashboard_results.py.
-// Units entries are [term, full name, meaning, example].
-// Entries on the other tabs are [term, unit, meaning].
+// units: how things are measured, as [term, full name, meaning, example].
+// measurements: what is measured, in groups, as [term, unit, meaning].
 window.DOCS = {
-  Units: [
+  units: [
     ['kbd', 'Thousand barrels a day', 'How fast oil is produced, moved or refined.', '1,000 kbd is 1 million barrels a day'],
     ['bbl', 'Barrel', 'The standard measure of oil.', '1 barrel is 42 US gallons, or about 159 litres'],
     ['mmscfd', 'Million standard cubic feet a day', 'How fast gas is produced or used. "Standard" means measured at a fixed temperature and pressure, because gas expands and shrinks. "MM" means million.', '1,000 mmscfd is 1 billion cubic feet a day, or about 28 million cubic metres'],
@@ -407,34 +420,36 @@ window.DOCS = {
     ['mbpd', 'Million barrels a day', 'How fast oil is produced, as written in Nigerian news articles.', '1.5 mbpd is 1,500 kbd'],
     ['bcf/d', 'Billion cubic feet a day', 'How fast gas is produced or used, as written in news articles. Also written bscf/d, where the "s" is for "standard".', '7.5 bcf/d is 7,500 mmscfd'],
   ],
-  Oil: [
-    ['Crude oil', 'kbd', 'Unrefined oil as it comes from the well. Condensate is counted separately.'],
-    ['Condensate', 'kbd', 'A very light oil that turns from gas to liquid as it reaches the surface.'],
-    ['Unblended condensate', 'kbd', 'Condensate kept separate from crude oil.'],
-    ['Blended condensate', 'kbd', 'Condensate mixed into a crude oil stream.'],
-    ['Total liquids', 'kbd', 'Crude oil and all condensate added together.'],
-    ['Crude exports', 'kbd', 'Crude oil shipped out of Nigeria.'],
-    ['3-month average', 'kbd', 'The average of a month and the two before it. It smooths out months when a cargo leaves just before or after month end.'],
-    ['Refinery intake', 'kbd', 'Crude oil taken in by refineries in Nigeria, whether local or imported.'],
-    ['Crude imports', 'kbd', 'Crude oil brought into Nigeria.'],
-    ['Terminal', '', 'Where crude oil is gathered, stored and loaded onto ships.'],
-  ],
-  Gas: [
-    ['Gas output', 'mmscfd', 'All gas produced, before any is used, sold or flared.'],
-    ['Associated gas', 'mmscfd', 'Gas that comes up with crude oil.'],
-    ['Non-associated gas', 'mmscfd', 'Gas from fields that mainly produce gas.'],
-    ['Gas exports', 'mmscfd', 'Gas sold abroad, mostly as liquefied natural gas.'],
-    ['Domestic sales', 'mmscfd', 'Gas sold inside Nigeria, such as to power stations and industry.'],
-    ['Field use', 'mmscfd', 'Gas used where it is produced: as fuel, to lift oil, or put back underground to keep up pressure.'],
-    ['Flared', 'mmscfd', 'Gas burned off at the site and not used.'],
-    ['Flared share', '%', 'Gas flared as a share of gas output.'],
-    ['Shrinkage', 'mmscfd', 'Volume lost when liquids are taken out of the gas.'],
-  ],
-  Money: [
-    ['Bonny Light price', 'US$/bbl', 'The price of Nigeria’s main reference crude oil, averaged over the month.'],
-    ['Export value', 'US$bn', 'Crude exports multiplied by the Bonny Light price. An estimate, not government revenue.'],
-    ['Average price', 'US$/bbl', 'Export value divided by the barrels exported, so months with more exports count for more.'],
-  ],
+  measurements: {
+    Oil: [
+      ['Crude oil', 'kbd', 'Unrefined oil as it comes from the well. Condensate is counted separately.'],
+      ['Condensate', 'kbd', 'A very light oil that turns from gas to liquid as it reaches the surface.'],
+      ['Unblended condensate', 'kbd', 'Condensate kept separate from crude oil.'],
+      ['Blended condensate', 'kbd', 'Condensate mixed into a crude oil stream.'],
+      ['Total liquids', 'kbd', 'Crude oil and all condensate added together.'],
+      ['Crude exports', 'kbd', 'Crude oil shipped out of Nigeria.'],
+      ['3-month average', 'kbd', 'The average of a month and the two before it. It smooths out months when a cargo leaves just before or after month end.'],
+      ['Refinery intake', 'kbd', 'Crude oil taken in by refineries in Nigeria, whether local or imported.'],
+      ['Crude imports', 'kbd', 'Crude oil brought into Nigeria.'],
+      ['Terminal', '', 'Where crude oil is gathered, stored and loaded onto ships.'],
+    ],
+    Gas: [
+      ['Gas output', 'mmscfd', 'All gas produced, before any is used, sold or flared.'],
+      ['Associated gas', 'mmscfd', 'Gas that comes up with crude oil.'],
+      ['Non-associated gas', 'mmscfd', 'Gas from fields that mainly produce gas.'],
+      ['Gas exports', 'mmscfd', 'Gas sold abroad, mostly as liquefied natural gas.'],
+      ['Domestic sales', 'mmscfd', 'Gas sold inside Nigeria, such as to power stations and industry.'],
+      ['Field use', 'mmscfd', 'Gas used where it is produced: as fuel, to lift oil, or put back underground to keep up pressure.'],
+      ['Flared', 'mmscfd', 'Gas burned off at the site and not used.'],
+      ['Flared share', '%', 'Gas flared as a share of gas output.'],
+      ['Shrinkage', 'mmscfd', 'Volume lost when liquids are taken out of the gas.'],
+    ],
+    Fiscal: [
+      ['Bonny Light price', 'US$/bbl', 'The price of Nigeria’s main reference crude oil, averaged over the month.'],
+      ['Export value', 'US$bn', 'Crude exports multiplied by the Bonny Light price. An estimate, not government revenue.'],
+      ['Average price', 'US$/bbl', 'Export value divided by the barrels exported, so months with more exports count for more.'],
+    ],
+  },
 };
 </script>
 <script>
@@ -973,38 +988,72 @@ window.DOCS = {
       unitsPanel());
   }
 
-  // Side panel explaining every unit and measure
-  function unitsPanel() {
-    return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
-      h('h2', { id: 'units-title' }, 'Units and measurements'),
-      h('div', { class: 'segment', id: 'units-tabs', role: 'group', 'aria-label': 'Topic' },
-        ...Object.keys(window.DOCS).map((t, i) => h('button', { type: 'button', 'aria-pressed': i === 0, onclick: () => showTopic(t) }, t))),
-      h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' }, definitions(Object.keys(window.DOCS)[0])));
-  }
-
   const unitButton = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
 
-  // Every entry has the same layout: the term, then labelled rows
-  function definitions(topic) {
-    const row = (label, value) => value ? h('div', {}, h('dt', {}, label), h('dd', {}, value)) : null;
-    return h('div', {}, ...window.DOCS[topic].map(([term, second, meaning, example]) =>
-      h('article', { class: 'entry', 'data-term': term }, h('h3', {}, term),
-        h('dl', {}, ...(topic === 'Units'
-          ? [row('Full name', second), row('Meaning', meaning), row('Example', example)]
-          : [row('Meaning', meaning), row('Unit', second ? unitButton(second) : null)])))));
+  // Side panel in two sections: units (how things are measured), then measurements (what is measured)
+  function unitsPanel() {
+    const { units, measurements } = window.DOCS, groups = Object.keys(measurements);
+    // Every entry has the same layout: the term, then labelled rows
+    const entry = (tag, term, ...rows) => h('article', { class: 'entry', 'data-term': term,
+      'data-search': [term, ...rows.filter(([label]) => label === 'Full name' || label === 'Meaning').map(r => r[1])].join(' ').toLowerCase() }, h(tag, {}, term),
+      h('dl', {}, ...rows.filter(([, value]) => value).map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))));
+    const section = (id, title, intro, ...body) => h('section', { id, 'aria-labelledby': `${id}-title` },
+      h('div', { class: 'section-head' }, h('h3', { id: `${id}-title` }, title), h('p', {}, intro)), ...body);
+    const jump = (id, title) => h('button', { type: 'button', class: 'link', onclick: () => showSection(id) }, title);
+
+    return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
+      h('h2', { id: 'units-title' }, 'Units and measurements'),
+      h('input', { type: 'search', id: 'units-search', placeholder: 'Search terms', 'aria-label': 'Search units and measurements', autocomplete: 'off', spellcheck: 'false',
+        oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearSearch(); } }),
+      h('p', { class: 'muted', id: 'units-count', role: 'status' }),
+      h('nav', { class: 'units-nav', id: 'units-nav', 'aria-label': 'Units and measurements' },
+        jump('list-units', 'Units'), jump('list-measurements', 'Measurements'),
+        h('span', {}, ...groups.map(g => jump(`list-${g}`, g)))),
+      h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' },
+        section('list-units', 'Units', 'How things are measured: the short forms shown next to figures.',
+          ...units.map(([term, name, meaning, example]) => entry('h4', term, ['Full name', name], ['Meaning', meaning], ['Example', example]))),
+        section('list-measurements', 'Measurements', 'What is being measured: the figures shown on the dashboard.',
+          ...groups.map(g => h('section', { id: `list-${g}`, 'aria-labelledby': `list-${g}-title` },
+            h('h4', { class: 'group-head', id: `list-${g}-title` }, g),
+            ...measurements[g].map(([term, unit, meaning]) => entry('h5', term, ['Meaning', meaning], ['Unit', unit ? unitButton(unit) : null])))))));
   }
 
-  function showTopic(topic) {
-    for (const b of $('units-tabs').children) b.setAttribute('aria-pressed', b.textContent === topic);
-    $('units-list').replaceChildren(definitions(topic));
-    $('units-list').scrollTop = 0;
+  // Show only entries whose term, full name or meaning contains every word typed
+  function searchTerms(text) {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean), list = $('units-list');
+    let found = 0;
+    for (const e of list.querySelectorAll('.entry')) {
+      e.hidden = !words.every(w => e.dataset.search.includes(w));
+      if (!e.hidden) found++;
+    }
+    for (const s of list.querySelectorAll('section')) s.hidden = !s.querySelector('.entry:not([hidden])');
+    $('units-nav').hidden = words.length > 0;
+    $('units-count').textContent = !words.length ? '' : found ? `${found} ${found === 1 ? 'result' : 'results'}` : `Nothing matches “${text.trim()}”`;
+    list.hidden = !found;
+    list.scrollTop = 0;
+  }
+  function clearSearch() {
+    if (!$('units-search').value) return;
+    $('units-search').value = '';
+    searchTerms('');
+  }
+
+  // The list scrolls by itself beside the page, but scrolls with the page on small screens
+  function showSection(id) {
+    clearSearch();
+    const list = $('units-list'), e = $(id);
+    list.focus({ preventScroll: true });
+    if (list.scrollHeight > list.clientHeight) list.scrollTop += e.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    else e.scrollIntoView();
   }
 
   // Point out one unit in the panel
   function showUnit(unit) {
-    showTopic('Units');
-    const row = [...$('units-list').querySelectorAll('[data-term]')].find(e => e.dataset.term === unit);
-    $('units-list').focus({ preventScroll: true });
+    clearSearch();
+    const list = $('units-list');
+    list.querySelector('.found')?.classList.remove('found');
+    const row = [...$('list-units').querySelectorAll('[data-term]')].find(e => e.dataset.term === unit);
+    list.focus({ preventScroll: true });
     if (!row) return $('units').scrollIntoView({ block: 'nearest' });
     row.classList.add('found');
     row.scrollIntoView({ block: 'nearest' });
