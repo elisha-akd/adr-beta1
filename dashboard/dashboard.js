@@ -480,7 +480,6 @@
   }
 
   function docsPage() {
-    const unit = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
     const block = (id, title, ...body) => h('section', { id: `doc-${id}`, class: 'doc', tabindex: -1 }, h('h2', {}, title), ...body);
     const cell = (label, cls, ...body) => h('div', { class: cls }, h('span', { class: 'cap' }, label), ...body);
 
@@ -493,7 +492,7 @@
           h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, 'Visit publisher', h('span', { 'aria-hidden': 'true' }, ' ↗'), h('span', { class: 'sr' }, ' (opens in a new tab)'))),
         cell('Supplies', '', h('p', {}, d.supplies.map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(', ')), src.note ? h('p', { class: 'muted' }, src.note) : null),
         cell('Covers', '', h('p', {}, d.covers), d.id === terminals.source ? h('p', { class: 'muted' }, `By terminal: ${tMonth} only`) : null),
-        cell('Unit', '', unit(d.unit)));
+        cell('Unit', '', unitButton(d.unit)));
     });
     sourceRows.push(h('article', { class: 'source-row' },
       h('div', {}, h('h3', {}, 'News articles'), h('p', { class: 'muted' }, 'Various publishers, saved list'), h('button', { type: 'button', class: 'link', onclick: () => setView('news') }, 'See the articles')),
@@ -543,8 +542,17 @@
       h('div', { id: 'units-list', tabindex: 0, role: 'region', 'aria-label': 'Definitions' }, definitions(Object.keys(window.DOCS)[0])));
   }
 
-  const definitions = topic => h('dl', {}, ...window.DOCS[topic].map(x => h('div', { 'data-term': x[0] },
-    h('dt', {}, h('b', {}, x[0]), h('span', { class: 'muted' }, x[1])), h('dd', {}, x[2], x[3] ? h('span', { class: 'eg' }, x[3]) : null))));
+  const unitButton = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
+
+  // Every entry has the same layout: the term, then labelled rows
+  function definitions(topic) {
+    const row = (label, value) => value ? h('div', {}, h('dt', {}, label), h('dd', {}, value)) : null;
+    return h('div', {}, ...window.DOCS[topic].map(([term, second, meaning, example]) =>
+      h('article', { class: 'entry', 'data-term': term }, h('h3', {}, term),
+        h('dl', {}, ...(topic === 'Units'
+          ? [row('Full name', second), row('Meaning', meaning), row('Example', example)]
+          : [row('Meaning', meaning), row('Unit', second ? unitButton(second) : null)])))));
+  }
 
   function showTopic(topic) {
     for (const b of $('units-tabs').children) b.setAttribute('aria-pressed', b.textContent === topic);
