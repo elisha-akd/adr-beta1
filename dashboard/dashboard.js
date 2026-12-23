@@ -522,7 +522,7 @@
         h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'These months are marked on the charts.'),
         h('h3', { class: 'sub' }, 'Every month'), h('div', { class: 'card rows' }, ...docs.care.every.map(care))],
     ];
-    const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Units and terms']];
+    const jump = [...parts.map(([id, title]) => [`doc-${id}`, title]), ['units', 'Dictionary']];
     return h('div', { class: 'docs' },
       h('div', {},
         h('nav', { class: 'card doc-nav', 'aria-label': 'On this page' }, h('p', { class: 'cap' }, 'On this page'),
@@ -535,8 +535,8 @@
 
   const unitButton = u => h('button', { type: 'button', class: 'unit', title: `What ${u} means`, onclick: () => showUnit(u) }, u);
 
-  // Side panel: units, then terms by topic. One group is open at a time and its
-  // entries scroll inside it, so every group heading stays in view.
+  // Dictionary panel: units, then terms. One group is open at a time and its
+  // entries scroll inside it, so both headings stay in view.
   function unitsPanel() {
     const { units, terms } = window.DOCS;
     const entry = (term, under, text, ...lines) => h('div', { class: 'entry', 'data-term': term, 'data-search': `${term} ${text}`.toLowerCase() },
@@ -547,16 +547,15 @@
       h('dl', { id: `list-${title}`, ...(open ? {} : { hidden: '' }) }, ...entries));
 
     return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
-      h('h2', { id: 'units-title' }, 'Units and terms'),
-      h('input', { type: 'search', id: 'units-search', placeholder: 'Search units and terms', 'aria-label': 'Search units and terms', autocomplete: 'off', spellcheck: 'false',
+      h('h2', { id: 'units-title' }, 'Dictionary'),
+      h('input', { type: 'search', id: 'units-search', placeholder: 'Search units and terms', 'aria-label': 'Search the dictionary', autocomplete: 'off', spellcheck: 'false',
         oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearSearch(); } }),
       h('p', { class: 'muted', id: 'units-count', role: 'status' }),
       h('div', { id: 'units-list' },
         group('Units', true, units.map(([unit, name, definition, example]) => entry(unit, null, `${name} ${definition}`,
           h('b', {}, name), h('p', {}, definition), h('p', { class: 'eg' }, example)))),
-        h('p', { class: 'terms-label' }, 'Terms'),
-        ...Object.entries(terms).map(([topic, list]) => group(topic, false, list.map(([term, unit, definition]) =>
-          entry(term, unit ? h('span', { class: 'in' }, 'in ', unitButton(unit)) : null, definition, h('p', {}, definition)))))));
+        group('Terms', false, terms.map(([term, unit, definition]) =>
+          entry(term, unit ? h('span', { class: 'in' }, 'in ', unitButton(unit)) : null, definition, h('p', {}, definition))))));
   }
 
   const groupButtons = () => [...$('units-list').querySelectorAll('h3 button')];
@@ -588,7 +587,6 @@
       setGroup(button, words.length ? n > 0 : button.getAttribute('aria-controls') === list.dataset.open);
       found += n;
     }
-    list.querySelector('.terms-label').hidden = !list.querySelector('.terms-label ~ section:not([hidden])');
     $('units-count').textContent = !words.length ? '' : found ? `${found} ${found === 1 ? 'result' : 'results'}` : `Nothing matches “${text.trim()}”`;
     list.scrollTop = 0;
   }
@@ -771,7 +769,8 @@
     if (Math.abs(e.contentRect.width - width) < 1) return;
     width = e.contentRect.width;
     clearTimeout(timer);
-    timer = setTimeout(render, 80);
+    // Only charts are drawn to fit the width. Redrawing other pages would reset what is open or typed there.
+    timer = setTimeout(() => { if (!PAGE[state.view].page) render(); }, 80);
   }).observe($('board'));
   render();
 })();
