@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nigeria oil and gas dashboard</title>
+<script>
+  // The system setting decides, unless the reader has picked the other theme
+  (() => {
+    let choice = null;
+    try { choice = localStorage.getItem('theme-choice'); } catch { /* private window */ }
+    document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  })();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,9 +25,8 @@
   <div class="side-foot">
     <div class="foot-row">
       <button class="item" id="settings" type="button" title="Settings"></button>
-      <button class="item" id="theme" type="button" title="Theme" aria-label="Theme" aria-expanded="false" aria-controls="theme-menu"></button>
+      <button class="item" id="theme" type="button"></button>
     </div>
-    <div class="theme-menu" id="theme-menu" role="group" aria-label="Theme" hidden></div>
     <div class="item profile" id="profile"></div>
   </div>
 </aside>

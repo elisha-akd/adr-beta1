@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nigeria oil and gas dashboard</title>
+<script>
+  // The system setting decides, unless the reader has picked the other theme
+  (() => {
+    let choice = null;
+    try { choice = localStorage.getItem('theme-choice'); } catch { /* private window */ }
+    document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  })();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -43,12 +51,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .content { flex: 1; min-width: 0; }
 .side { position: sticky; top: 0; z-index: 6; width: 204px; height: 100vh; height: 100dvh; flex: none; display: flex; flex-direction: column;
   background: var(--menu); }
-.brand { height: 53px; flex: none; display: flex; align-items: center; padding: 0 18px; font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; border-bottom: 1px solid var(--menu-line); }
+.brand { height: 53px; flex: none; display: flex; align-items: center; padding: 0 18px 0 24px; font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; border-bottom: 1px solid var(--menu-line); }
 .flag { width: 24px; height: 12px; margin-left: 9px; flex: none; border-radius: 1.5px; box-shadow: 0 0 0 1px var(--line); }
 #views { flex: 1; overflow-y: auto; padding: 14px 10px 10px; display: flex; flex-direction: column; }
 #views .group:last-child { margin-top: auto; } /* Reference sits at the bottom */
-.group p { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); padding: 14px 8px 5px; }
-.item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.group p { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); padding: 14px 8px 5px 14px; }
+.item { display: flex; align-items: center; gap: 21px; width: 100%; min-height: 44px; padding: 6px 8px 6px 14px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .item svg { flex: none; }
 .item:not(.profile):hover { background: var(--menu-hover); color: var(--ink); }
 .item[aria-current="page"], .item[aria-current="page"]:hover { background: var(--page); color: var(--ink); font-weight: 600; }
@@ -57,15 +65,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #settings { flex: 1; min-width: 0; }
 #settings:hover { background: none; color: var(--accent); }
 #theme { width: 38px; flex: none; justify-content: center; padding: 6px 0; }
-#theme[aria-expanded="true"] { background: var(--menu-hover); color: var(--ink); }
-.theme-menu { position: absolute; bottom: 100%; left: 12px; right: 12px; min-width: 164px; z-index: 1; margin-bottom: 4px; padding: 5px; border: 1px solid var(--menu-line); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
-.theme-menu .item { min-height: 36px; padding: 6px 8px; border-radius: 8px; }
-.theme-menu .item[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); }
-.profile { height: 46px; margin-top: 38px; }
+.profile { gap: 10px; height: 40px; min-height: 0; margin-top: 20px; }
 .profile .muted { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .9px; text-transform: uppercase; }
 .profile .label { display: flex; flex-direction: column; line-height: 1.3; }
 .profile b { color: var(--ink); font-weight: 600; }
-.avatar { width: 30px; height: 30px; margin-left: -6px; border-radius: 99px; background: var(--menu-hover); display: grid; place-items: center; flex: none; }
+.avatar { width: 40px; height: 40px; margin-left: -11px; border-radius: 99px; background: var(--menu-hover); display: grid; place-items: center; flex: none; }
+.avatar svg { width: 24px; height: 24px; }
 .menu { border: 0; background: none; border-radius: 8px; width: 34px; height: 34px; margin-left: -8px; padding: 0; display: grid; place-items: center; color: var(--ink-2); flex: none; }
 .menu:hover { background: var(--sunken); color: var(--ink); }
 
@@ -371,25 +376,25 @@ main:has(.docs) { max-width: none; }
   /* The open page is a folder tab: it runs to the edge of the menu and joins the page, with a curve above and below.
      No line may touch that edge, or it cuts across the join, so lines here stop short of it. */
   #views { margin-right: -1px; padding: 12px 13px 16px 12px; } /* 1px over the page, so no seam shows */
-  .group p { padding: 20px 10px 6px; }
-  .item { padding: 6px 10px; }
+  .group p { padding: 20px 10px 6px 16px; }
+  .item { padding: 6px 10px 6px 16px; }
   #views .item { width: calc(100% + 12px); border-radius: 12px 0 0 12px; } /* the same outline on hover */
   #views .item[aria-current="page"] { position: relative; width: calc(100% + 13px); }
   #views .item:focus-visible { outline-offset: -2px; }
   .item[aria-current="page"]::before, .item[aria-current="page"]::after { content: ""; position: absolute; right: 1px; width: 12px; height: 12px; pointer-events: none; }
   .item[aria-current="page"]::before { bottom: 100%; border-bottom-right-radius: 12px; box-shadow: 6px 6px 0 5px var(--page); }
   .item[aria-current="page"]::after { top: 100%; border-top-right-radius: 12px; box-shadow: 6px -6px 0 5px var(--page); }
-  .brand { padding: 0 12px 0 22px; border-bottom: 0; } /* in line with the icons */
+  .brand { padding: 12px 10px 0 30px; border-bottom: 0; } /* midway between the top edge and the first tab, in line with the drawn icons */
   .side-foot { padding: 10px 12px; border-top: 0; }
   .side-foot::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--menu-line); }
   .top-bar, .in-past .top-bar { background: var(--page); border-bottom: 0; }
   .scrolled .top-bar::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 1px; background: var(--line); }
   /* The notice about an earlier period sits inside the page, so the tab beside it still meets the page colour */
   #past { margin: 0 24px 8px; border: 1px solid var(--past-line); border-radius: 10px; }
-  .folded .side { width: 62px; }
+  .folded .side { width: 74px; } /* the icons sit in the middle without moving sideways */
   /* Folding must not move an icon up or down. The theme button has no room beside Settings, so it uses the gap above the account */
-  .folded #theme { position: absolute; top: 54px; left: 12px; min-height: 32px; }
-  .folded .brand { justify-content: center; padding: 0; }
+  .folded #theme { position: absolute; top: 44px; left: 12px; width: 50px; height: 28px; min-height: 0; padding: 0; }
+  .folded .brand { justify-content: center; padding: 12px 0 0; }
   .folded .flag { margin: 0; }
   .folded .side .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Group names keep their height, with a line in place of the words */
@@ -471,9 +476,8 @@ main:has(.docs) { max-width: none; }
   <div class="side-foot">
     <div class="foot-row">
       <button class="item" id="settings" type="button" title="Settings"></button>
-      <button class="item" id="theme" type="button" title="Theme" aria-label="Theme" aria-expanded="false" aria-controls="theme-menu"></button>
+      <button class="item" id="theme" type="button"></button>
     </div>
-    <div class="theme-menu" id="theme-menu" role="group" aria-label="Theme" hidden></div>
     <div class="item profile" id="profile"></div>
   </div>
 </aside>
@@ -1913,8 +1917,7 @@ window.DOCS = {
   } }, icon('M8 3H4v14h4M10 10h7m-3-3 3 3-3 3'), h('span', { class: 'label' }, 'Sign out of demo')));
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if ($('theme-menu').hidden) return closeDrawer();
-    toggleThemes(false); $('theme').focus({ preventScroll: true });
+    closeDrawer();
   });
 
   $('presets').append(...periods.map(p =>
@@ -1924,35 +1927,29 @@ window.DOCS = {
 
   // Settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
   const GEAR = 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
-  const SUN_MOON = 'M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2';
-  const THEMES = [
-    { id: 'system', label: 'Match system', icon: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4' },
-    { id: 'dark', label: 'Low light', icon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401' },
-    { id: 'light', label: 'Bright', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' },
-  ];
+  // The button shows the theme it switches to
+  const THEME_ICON = {
+    dark: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+    light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41',
+  };
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  let theme = recall('theme-system') === 'yes' ? 'system' : recall('theme') === 'dark' ? 'dark' : 'light';
-  function setTheme(id) {
-    theme = id;
-    const shown = id === 'system' ? (systemDark.matches ? 'dark' : 'light') : id;
-    document.documentElement.dataset.theme = shown;
-    // 'theme' is always light or dark, because the sign-in page reads and writes it too
-    remember('theme', shown);
-    remember('theme-system', id === 'system' ? 'yes' : 'no');
-    for (const b of $('theme-menu').children) b.setAttribute('aria-pressed', b.dataset.theme === id);
-  }
-  function toggleThemes(open) {
-    $('theme-menu').hidden = !open;
-    $('theme').setAttribute('aria-expanded', open);
+  const systemTheme = () => systemDark.matches ? 'dark' : 'light';
+  function showTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const next = theme === 'dark' ? 'light' : 'dark', label = `Switch to ${next} mode`;
+    $('theme').replaceChildren(icon(THEME_ICON[next], 24));
+    $('theme').title = label;
+    $('theme').setAttribute('aria-label', label);
   }
   $('settings').append(icon(GEAR, 24), h('span', { class: 'label' }, 'Settings')); // there is no settings page yet
-  $('theme').append(icon(SUN_MOON, 24));
-  $('theme-menu').append(...THEMES.map(t => h('button', { type: 'button', class: 'item', 'data-theme': t.id,
-    onclick: () => { setTheme(t.id); toggleThemes(false); $('theme').focus({ preventScroll: true }); } }, icon(t.icon, 24), h('span', {}, t.label))));
-  $('theme').addEventListener('click', () => toggleThemes($('theme-menu').hidden));
-  document.addEventListener('click', e => { if (!e.target.closest('#theme, #theme-menu')) toggleThemes(false); });
-  systemDark.addEventListener('change', () => { if (theme === 'system') setTheme('system'); });
-  setTheme(theme);
+  $('theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    // Going back to the system's own theme follows the system again. The sign-in page shares this key.
+    remember('theme-choice', next === systemTheme() ? '' : next);
+    showTheme(next);
+  });
+  systemDark.addEventListener('change', () => { if (!recall('theme-choice')) showTheme(systemTheme()); });
+  showTheme(document.documentElement.dataset.theme); // already set in the page head
 
   addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
 

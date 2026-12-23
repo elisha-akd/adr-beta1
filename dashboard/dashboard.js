@@ -840,8 +840,7 @@
   } }, icon('M8 3H4v14h4M10 10h7m-3-3 3 3-3 3'), h('span', { class: 'label' }, 'Sign out of demo')));
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if ($('theme-menu').hidden) return closeDrawer();
-    toggleThemes(false); $('theme').focus({ preventScroll: true });
+    closeDrawer();
   });
 
   $('presets').append(...periods.map(p =>
@@ -851,35 +850,29 @@
 
   // Settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
   const GEAR = 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
-  const SUN_MOON = 'M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2';
-  const THEMES = [
-    { id: 'system', label: 'Match system', icon: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4' },
-    { id: 'dark', label: 'Low light', icon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401' },
-    { id: 'light', label: 'Bright', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' },
-  ];
+  // The button shows the theme it switches to
+  const THEME_ICON = {
+    dark: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+    light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41',
+  };
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  let theme = recall('theme-system') === 'yes' ? 'system' : recall('theme') === 'dark' ? 'dark' : 'light';
-  function setTheme(id) {
-    theme = id;
-    const shown = id === 'system' ? (systemDark.matches ? 'dark' : 'light') : id;
-    document.documentElement.dataset.theme = shown;
-    // 'theme' is always light or dark, because the sign-in page reads and writes it too
-    remember('theme', shown);
-    remember('theme-system', id === 'system' ? 'yes' : 'no');
-    for (const b of $('theme-menu').children) b.setAttribute('aria-pressed', b.dataset.theme === id);
-  }
-  function toggleThemes(open) {
-    $('theme-menu').hidden = !open;
-    $('theme').setAttribute('aria-expanded', open);
+  const systemTheme = () => systemDark.matches ? 'dark' : 'light';
+  function showTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const next = theme === 'dark' ? 'light' : 'dark', label = `Switch to ${next} mode`;
+    $('theme').replaceChildren(icon(THEME_ICON[next], 24));
+    $('theme').title = label;
+    $('theme').setAttribute('aria-label', label);
   }
   $('settings').append(icon(GEAR, 24), h('span', { class: 'label' }, 'Settings')); // there is no settings page yet
-  $('theme').append(icon(SUN_MOON, 24));
-  $('theme-menu').append(...THEMES.map(t => h('button', { type: 'button', class: 'item', 'data-theme': t.id,
-    onclick: () => { setTheme(t.id); toggleThemes(false); $('theme').focus({ preventScroll: true }); } }, icon(t.icon, 24), h('span', {}, t.label))));
-  $('theme').addEventListener('click', () => toggleThemes($('theme-menu').hidden));
-  document.addEventListener('click', e => { if (!e.target.closest('#theme, #theme-menu')) toggleThemes(false); });
-  systemDark.addEventListener('change', () => { if (theme === 'system') setTheme('system'); });
-  setTheme(theme);
+  $('theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    // Going back to the system's own theme follows the system again. The sign-in page shares this key.
+    remember('theme-choice', next === systemTheme() ? '' : next);
+    showTheme(next);
+  });
+  systemDark.addEventListener('change', () => { if (!recall('theme-choice')) showTheme(systemTheme()); });
+  showTheme(document.documentElement.dataset.theme); // already set in the page head
 
   addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
 

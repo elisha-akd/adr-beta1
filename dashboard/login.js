@@ -4,15 +4,26 @@
   const $ = id => document.getElementById(id);
   let identified = false;
 
-  function setTheme(theme) {
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const systemTheme = () => systemDark.matches ? 'dark' : 'light';
+  function showTheme(theme) {
     document.documentElement.dataset.theme = theme;
     const next = theme === 'dark' ? 'light' : 'dark';
     $('login-theme').setAttribute('aria-label', `Switch to ${next} mode`);
     $('login-theme').querySelector('use').setAttribute('href', theme === 'dark' ? '#sun' : '#moon');
-    try { localStorage.setItem('theme', theme); } catch { /* Theme still works without storage. */ }
   }
-  setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  $('login-theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  showTheme(document.documentElement.dataset.theme);
+  $('login-theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    // Same rule as the dashboard: going back to the system's own theme follows the system again
+    try { localStorage.setItem('theme-choice', next === systemTheme() ? '' : next); } catch { /* Theme still works without storage. */ }
+    showTheme(next);
+  });
+  systemDark.addEventListener('change', () => {
+    let choice = null;
+    try { choice = localStorage.getItem('theme-choice'); } catch { /* private window */ }
+    if (!choice) showTheme(systemTheme());
+  });
 
   function clearError(field) {
     $(field).removeAttribute('aria-invalid');
