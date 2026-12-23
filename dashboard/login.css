@@ -12,7 +12,7 @@
 .login-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
 .login-page svg:not(.login-symbols) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .login-main { width: 100%; max-width: 1000px; padding: 72px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; align-items: center; }
-.login-access { min-width: 0; width: 100%; max-width: 340px; justify-self: center; }
+.login-access { position: relative; min-width: 0; width: 100%; max-width: 340px; justify-self: center; }
 .login-form label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 9px; }
 .login-form input { display: block; width: 100%; height: 46px; padding: 0 13px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .login-form input:hover { border-color: var(--axis); }
@@ -24,9 +24,13 @@
 .login-icon-button { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); }
 .login-icon-button:hover { color: var(--ink); background: var(--sunken); }
 .login-theme { position: absolute; top: 24px; right: 24px; z-index: 1; }
-.login-identity { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
-.login-identity h1 { font-size: 22px; font-weight: 600; letter-spacing: -.4px; white-space: normal; }
-.login-identity p { margin-top: 5px; color: var(--ink-2); font-size: 13px; }
+/* The profile appears above the shared field position without moving either form. */
+.login-identity { position: absolute; left: 0; right: 0; bottom: calc(100% + 24px); display: flex; align-items: center; gap: 12px; }
+.login-portrait { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; color: var(--accent); background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
+.login-page .login-portrait svg { width: 25px; height: 25px; }
+.login-profile-details { flex: 1; min-width: 0; }
+.login-identity h1 { font-size: 20px; font-weight: 600; letter-spacing: -.3px; line-height: 1.25; white-space: normal; }
+.login-identity p { display: inline-block; margin-top: 6px; padding: 3px 8px; color: var(--accent); background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 5px; font-size: 11px; font-weight: 600; line-height: 1.4; }
 .login-password-input { position: relative; }
 .login-password-input input { padding-left: 40px; padding-right: 44px; }
 .login-input-lock { position: absolute; top: 14px; left: 13px; color: var(--ink-2); pointer-events: none; }
@@ -42,6 +46,7 @@
 }
 @media (max-width: 740px) {
   .login-main { max-width: 440px; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 80px 28px 40px; }
+  .login-access { margin-top: 84px; }
   .login-art { grid-row: 1; max-width: 250px; min-height: 240px; }
   .login-illustration { max-width: 220px; }
 }
