@@ -211,7 +211,7 @@ connections = {
         {"id": "refined_at_home", "series": ["crude", "refinery", "imports", "exports"],
          "basis": "Moderate: the volumes fit, but JODI does not assess the refining and export figures",
          "doubt": "Exports falling while home refining stays flat",
-         "rows": [["Crude production", "kbd", 0], ["Nigerian crude refined at home", "kbd", 0], ["Crude exports", "kbd", 0]]},
+         "rows": [["Crude production", "kbd", 0], ["Local crude refined", "kbd", 0], ["Crude exports", "kbd", 0]]},
         {"id": "price_and_volume", "series": ["exports", "price", "value"],
          "basis": "Moderate: the split is exact, but JODI does not assess the export volumes",
          "doubt": "Cargo records showing different export volumes",
@@ -225,7 +225,7 @@ connections = {
         {"id": "flaring_and_oil", "series": ["flared", "associated"],
          "basis": "Moderate: NUPRC does not say how much flared gas came from oil wells. This compares it with all gas from oil wells",
          "doubt": "Site figures showing the change came from gas fields",
-         "rows": [["Gas from oil wells", "mmscfd", 0], ["Gas flared", "mmscfd", 0], ["Flared, as a share of gas from oil wells", "%", 1]]},
+         "rows": [["Gas from oil wells", "mmscfd", 0], ["Gas flared", "mmscfd", 0], ["Flared ÷ oil well gas", "%", 1]]},
     ],
 }
 
