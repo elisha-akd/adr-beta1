@@ -272,8 +272,8 @@ main:has(.docs) { max-width: none; }
 .compare th, .compare td { text-align: left; padding: 10px 8px 10px 0; }
 .compare td:first-child { font-weight: 600; }
 .compare + .why { padding: 12px 0 4px; }
-.doc-nav { margin-bottom: 28px; }
-.doc-nav div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.doc-nav { padding-top: 16px; margin-bottom: 48px; }
+.doc-nav div { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; }
 .doc-nav .link { font-size: 14px; margin: 0; }
 .doc-nav .to-units { display: none; } /* only needed when the panel is below the page */
 
