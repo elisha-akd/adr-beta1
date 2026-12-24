@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .item[aria-current="page"] svg { color: var(--accent); }
 .side-foot { position: relative; padding: 10px 10px 20px; border-top: 1px solid var(--menu-line); }
 .foot-row { display: flex; align-items: center; gap: 4px; }
-#ask-side, #menu-close { display: none; }
+#ask-side, #menu-close, #views #help-row { display: none; }
 .profile { gap: 10px; height: 40px; min-height: 0; margin-top: 10px; }
 .profile .muted { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .9px; text-transform: uppercase; }
 .profile .label { display: flex; flex-direction: column; line-height: 1.3; }
@@ -76,6 +76,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .avatar svg { width: 24px; height: 24px; }
 .menu { border: 0; background: none; border-radius: 10px; width: 36px; height: 36px; margin-left: -8px; padding: 0; display: grid; place-items: center; color: var(--ink-2); flex: none; }
 .menu:hover { background: var(--sunken); color: var(--ink); }
+/* The menu button, and search beside it on phones, only change colour. Touch screens keep :hover after a tap, so it counts only where there is a pointer */
+:is(#menu, #search-open) { -webkit-tap-highlight-color: transparent; }
+:is(#menu, #search-open):hover { background: none; color: var(--ink-2); }
+@media (hover: hover) { :is(#menu, #search-open):hover { color: var(--accent); } }
+:is(#menu, #search-open):active { color: var(--accent); }
 
 .top-bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
 /* Everything in the top bar is 36px tall and centred on one line */
@@ -95,7 +100,8 @@ h1 { font-size: 15px; line-height: 1.2; letter-spacing: -.2px; font-weight: 600;
 .search input:hover { border-color: var(--line); }
 .search input:focus { background: var(--surface); border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
 kbd { font: inherit; font-size: 11px; font-weight: 600; line-height: 18px; min-width: 18px; padding: 0 5px; text-align: center; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; }
-.search kbd { position: absolute; right: 8px; top: 8px; pointer-events: none; }
+/* The slash is drawn, as thin as the text beside it, because fonts set it low and it would sit off centre */
+.search kbd { position: absolute; right: 8px; top: 50%; width: 22px; height: 22px; min-width: 0; margin-top: -11px; padding: 0; line-height: 0; pointer-events: none; }
 .search input:focus ~ kbd, .search input:not(:placeholder-shown) ~ kbd { display: none; }
 
 /* Search results take the place of the page */
@@ -150,6 +156,7 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; line-height: 18px; min-w
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b828c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5L8 10.5l4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; }
 
 #presets #all-months { color: var(--accent); }
+#switcher, #search-open, #search-close, .phone-only { display: none; }
 
 .section { margin-top: 32px; }
 .section:first-child { margin-top: 0; }
@@ -458,8 +465,9 @@ main:has(.docs) { max-width: none; }
   .brand { padding: 11px 0 0 42px; border-bottom: 0; } /* the logo is centred across the menu, and midway between the top edge and the first item */
   .side-foot { padding: 10px 0 20px; border-top: 0; }
   .side-foot .item { padding: 6px 20px 6px 18px; }
-  /* Help, settings and theme, ending where the line above them ends. Placed from the left, so they hold still while the sidebar folds */
-  .foot-row { gap: 8px; padding: 4px 0 4px 85px; }
+  /* Help and settings are centred across the menu, and theme ends where the line above ends. Placed from the left, so they hold still while the sidebar folds */
+  .foot-row { gap: 8px; padding: 4px 0 4px 68px; }
+  #theme { margin-left: 17px; }
   .side-foot .foot-row .item { flex: none; width: 30px; min-height: 32px; padding: 0; justify-content: center; }
   .side-foot .profile { padding: 6px 10px 6px 20px; }
   .avatar { margin-left: 0; }
@@ -483,7 +491,7 @@ main:has(.docs) { max-width: none; }
   .folded #views .item { width: calc(100% - 10px); margin: 0 5px; padding: 6px 13px; border-radius: 10px; } /* a rounded square around the icon */
   .folded .side-foot .profile { padding: 6px 7px; }
   .folded .side-foot::before { left: 12px; right: 12px; }
-  .folded #settings { margin-left: -111px; } /* the one that stays, moved in line with the page icons */
+  .folded #settings { margin-left: -94px; } /* the one that stays, moved in line with the page icons */
   .folded :is(#help, #theme) { opacity: 0; visibility: hidden; } /* only in the open sidebar */
   .folded .brand { padding: 11px 0 0 15px; }
   .folded .logo-window { width: 24px; } /* only the mark, which is the first 23px of the logo */
@@ -494,32 +502,41 @@ main:has(.docs) { max-width: none; }
 }
 @media (max-width: 1240px) { .top { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
-  /* The menu is a panel over the page, as tall as what is in it and within reach of a thumb */
-  .side { position: fixed; inset: auto 0 calc(8px + env(safe-area-inset-bottom)); z-index: 9; display: none; width: calc(100% - 16px); max-width: 480px; height: auto; max-height: calc(100dvh - 16px); margin: 0 auto; padding: 6px 12px 12px; overflow-y: auto;
-    background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
+  /* The menu is the wide screens' sidebar as a page of its own, with everything sized for a thumb. The same colours, rows
+     and account, and Reference at the bottom. --edge is where the content starts: 20px in, or a centred column on tablets */
+  .side { --edge: max(20px, 50% - 260px); position: fixed; inset: 0; z-index: 9; display: none; width: auto; height: auto; overflow-y: auto; overscroll-behavior: contain;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .drawer .side { display: flex; }
   .drawer { overflow: hidden; }
-  .brand { height: 48px; padding: 0 0 0 4px; border: 0; } /* in line with the account picture below */
-  #menu-close { display: grid; width: 44px; height: 44px; margin: 0 -4px 0 auto; }
+  .brand { height: 56px; padding: 0 var(--edge); border: 0; } /* as tall as the top bar */
+  #menu-close { display: grid; width: 48px; height: 48px; margin: 0 -16px 0 auto; }
+  #menu-close:hover { background: none; }
   #menu-close svg { width: 24px; height: 24px; }
-  /* Pages are tiles: the three data pages, then the two for reference */
-  #views { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 2px 0 0; overflow: visible; }
-  .group { display: contents; }
-  .group p { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  #views .item { grid-column: span 2; flex-direction: column; justify-content: center; gap: 8px; min-height: 84px; padding: 8px 4px; border-radius: 14px; background: var(--sunken); color: var(--ink); font-size: 14px; }
-  #views .item svg { width: 24px; height: 24px; color: var(--ink-2); }
-  #views .item:is([data-id="news"], [data-id="docs"]) { grid-column: span 3; flex-direction: row; min-height: 52px; }
-  #views .item:is([data-id="news"], [data-id="docs"]) svg { width: 20px; height: 20px; }
-  #views .item[aria-current="page"] { background: var(--accent-wash); }
-  #views .item[aria-current="page"] svg { color: var(--accent); }
-  /* Ask, then one row: the account, help, settings and theme */
-  .side-foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 0; border: 0; }
-  .side .profile { order: 1; flex: 1; width: auto; height: 44px; margin: 12px 0 0; padding: 0 0 0 4px; font-size: 14px; }
-  .avatar { margin-left: 0; background: var(--sunken); }
-  .foot-row { order: 2; margin-top: 12px; }
-  .side-foot > a.item { order: 3; }
-  .side .foot-row .item { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-  .foot-row svg { width: 22px; height: 22px; }
+  #views { flex: 1 0 auto; padding: 8px 0 16px; overflow: visible; }
+  .group p { padding: 20px var(--edge) 6px; font-size: 12px; }
+  #views .item { min-height: 56px; padding: 0 var(--edge) 0 calc(var(--edge) - 2px); gap: 14px; font-size: 17px; }
+  #views .item svg { width: 22px; height: 22px; }
+  :is(#views .item, .foot-row .item, #ask-side, #menu-close) { -webkit-tap-highlight-color: transparent; }
+  .side :is(.item, #ask-side):active { background: var(--menu-hover); color: var(--ink); } /* shows a press at once */
+  #menu-close:active { background: none; color: var(--accent); } /* colour only, like the button that opens the menu */
+  #views #help-row { display: flex; } /* help is a row with its name here, and an icon by the account on wide screens */
+  #help { display: none; }
+  .side-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; padding: 20px var(--edge); border: 0; }
+  .side-foot::before { content: ""; position: absolute; top: 0; left: var(--edge); right: var(--edge); height: 1px; background: var(--menu-line); }
+  .side .profile { flex: 1; width: auto; height: 48px; margin: 20px 0 0; padding: 0; gap: 14px; font-size: 17px; }
+  .side .profile .muted { font-size: 11px; }
+  .avatar { width: 48px; height: 48px; margin-left: 0; }
+  .foot-row { order: 1; gap: 4px; margin: 20px -12px 0 0; }
+  .side-foot > a.item { order: 2; padding-left: 0; }
+  .side .foot-row .item { flex: none; width: 48px; min-height: 48px; padding: 0; justify-content: center; }
+  .foot-row svg { width: 24px; height: 24px; }
+  @media (max-height: 670px) { /* short phones, to fit without scrolling. Nothing to press is under 48px */
+    #views { padding: 4px 0 8px; }
+    .group p { padding-block: 12px 4px; }
+    #views .item { min-height: 48px; }
+    .side-foot { padding-block: 14px; }
+    .side .profile, .foot-row { margin-top: 12px; }
+  }
   .bar-row .ask-open { display: none; } /* it moves into the menu */
   /* The boxes stay 36px tall, with 10px clear above and below. What a finger can press is 44px tall */
   .bar-row { padding-block: 6px; }
@@ -528,27 +545,41 @@ main:has(.docs) { max-width: none; }
   .period { position: relative; }
   .period::before { content: ""; position: absolute; inset: 4px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; } /* the month's visible box */
   .period select, .in-past .period select { position: relative; background-color: transparent; border-color: transparent; box-shadow: none; }
-  .in-past .period::before { border-color: var(--past-line); box-shadow: 0 0 0 1px var(--past-line); }
+  .in-past .period::before { border-color: var(--past-line); }
+  /* Focus colours that same line. An outline would go round the taller area that can be pressed, as a second box */
+  .period select:focus-visible { outline: 0; }
+  .period:has(select:focus-visible)::before { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .bar-row .menu svg { width: 24px; height: 24px; }
   .search kbd { display: none; }
   #presets button { position: relative; }
   #presets button::after { content: ""; position: absolute; inset: -7px 0; }
-  #ask-side { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; padding: 0 16px; border: 0; border-radius: 14px;
-    background: linear-gradient(100deg, #24573f, #0d766c 48%, #3b5bbd); color: #fff; font-size: 16px; font-weight: 600; }
-  #ask-side svg { width: 22px; height: 22px; }
+  #ask-side { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; padding: 0 16px; border: 1px solid var(--axis); border-radius: 10px;
+    background: none; color: var(--ink); font-size: 16px; font-weight: 600; } /* outlined, like the same button in the top bar */
+  #ask-side svg { width: 20px; height: 20px; }
 }
 @media (max-width: 800px) {
   main { padding: 12px 16px 48px; }
   /* One line. The page name shows only where there is no period to choose, and at the top of the page otherwise */
-  .bar-row { flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
+  .bar-row { gap: 6px; padding: 6px 12px; }
   .bar-row .menu { margin-left: -10px; }
-  .time { flex: 1; justify-content: space-between; }
+  .time { flex: 1; min-width: 0; justify-content: space-between; }
   .bar-row:has(.time:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .section > h2.sr { position: static; width: auto; height: auto; clip-path: none; }
-  /* While searching, the period moves to a line of its own */
-  .bar-row:has(.search:focus-within, .search input:not(:placeholder-shown)) .time { order: 2; flex-basis: 100%; }
   .period span { display: none; }
-  #past { padding: 7px 16px; justify-content: space-between; font-size: 12px; }
+  .wide-only { display: none; }
+  .phone-only { display: inline; }
+  #past { padding: 7px 16px; justify-content: space-between; font-size: 13px; font-weight: 300; }
+  /* Chart headers: the name has the whole line, with the source icon in the corner as on the number cards.
+     The month and the table button share a line below. With no month, the button sits beside the description */
+  .head:has(> .tools) { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; gap: 0 12px; align-items: center; }
+  .head:has(> .tools) > * { display: contents; }
+  .head:has(> .tools) h3 { grid-area: 1 / 1 / 2 / 3; text-wrap: balance; }
+  .tools .info { grid-area: 1 / 3; align-self: start; }
+  .head:has(> .tools) p { grid-area: 2 / 1 / 3 / 4; margin-top: 2px; }
+  .tools .month { grid-area: 3 / 1; margin-top: 10px; font-size: 13px; }
+  .tools button:not(.info) { grid-area: 3 / 2 / 4 / 4; min-width: 90px; min-height: 32px; margin-top: 10px; }
+  .head:not(:has(.month)) p { grid-column-end: 2; }
+  .head:not(:has(.month)) .tools button:not(.info) { grid-row: 2; margin-top: 6px; }
   .grid, .split { grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .kpi-crude { grid-row: auto; }
@@ -560,21 +591,28 @@ main:has(.docs) { max-width: none; }
   .lead-total .figure { font-size: 52px; }
   .pie { flex-direction: column; align-items: stretch; }
   .ring { flex: none; max-width: none; }
-  .segment { flex: 1; max-width: 232px; } /* the period buttons share the room that is left */
-  /* Search starts as an icon, and takes over the row while in use */
-  .search { order: 1; flex: none; width: 44px; margin-right: -10px; }
-  .search label { left: 13px; }
-  .search input { font-size: 16px; padding-left: 40px; } /* any smaller and phones zoom in */
-  .search:not(:focus-within) input:placeholder-shown { padding: 0; opacity: 0; cursor: pointer; }
-  .search:not(:focus-within):has(input:placeholder-shown) { height: 44px; }
-  .search:not(:focus-within):has(input:placeholder-shown) label { left: 10px; }
-  .search:not(:focus-within):has(input:placeholder-shown) label svg { width: 24px; height: 24px; }
-  .search:focus-within, .search:has(input:not(:placeholder-shown)) { flex: 1; width: auto; max-width: none; margin-right: 0; }
-  .bar-row:has(.search:focus-within, .search input:not(:placeholder-shown)) h1 { display: none; }
+  /* The period is stepped through with arrows. The pill fills the room beside the month, so it is as wide for every period */
+  #presets { display: none; }
+  #switcher { display: flex; align-items: center; flex: 1; min-width: 0; max-width: 200px; height: 36px; background: var(--sunken); border-radius: 10px; }
+  #switcher span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; font-size: 13px; font-weight: 300; letter-spacing: .8px; text-transform: uppercase; }
+  #switcher button { position: relative; flex: none; width: 30px; height: 36px; border-radius: 10px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink-2); }
+  #switcher button::after { content: ""; position: absolute; inset: -4px 0; } /* 44px tall to press */
+  #switcher button:focus-visible { outline-offset: -2px; } /* kept inside the pill */
+  #switcher button[aria-disabled="true"] { opacity: .35; cursor: default; }
+  /* Search is a button. Its box opens under the top bar, over the page */
+  .bar-row #search-open { display: grid; margin: 0 -10px 0 0; }
+  .bar-row .search { position: absolute; top: calc(100% + 8px); left: 12px; right: 12px; display: none; max-width: none; height: 48px; border-radius: 12px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); }
+  .search-on .bar-row .search { display: block; }
+  .search label { left: 14px; }
+  .search label svg { width: 18px; height: 18px; }
+  .search input { font-size: 16px; padding: 0 48px 0 42px; border-color: var(--line); border-radius: 12px; background: var(--surface); } /* any smaller and phones zoom in */
+  .search input::-webkit-search-cancel-button { display: none; }
+  .bar-row #search-close { position: absolute; top: 2px; right: 2px; display: grid; margin: 0; }
+  .bar-row #search-close svg { width: 20px; height: 20px; }
+  .search-on .results { padding-top: 52px; } /* results start below the box */
   .results-head { flex-direction: column; }
   .enter { display: none; }
   .time { gap: 6px; }
-  .segment button, #presets button { flex: 1; padding: 0; font-size: 13px; }
   .period select { padding-left: 10px; padding-right: 23px; background-position: right 6px center; font-size: 13px; }
   .bar { grid-template-columns: 118px 1fr 26px; }
   .card { scroll-margin-top: 156px; }
@@ -584,7 +622,9 @@ main:has(.docs) { max-width: none; }
 @media (max-width: 358px) { /* the narrowest phones: closer together, still on one line */
   .bar-row { column-gap: 4px; }
   .time { gap: 4px; }
-  #presets button, .period select { font-size: 12px; }
+  .period select { font-size: 12px; }
+  #switcher span { font-size: 11px; letter-spacing: 0; }
+  #switcher button { width: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .card, .moving * { transition: none !important; } }
 
@@ -619,6 +659,43 @@ main:has(.docs) { max-width: none; }
   .ask { position: sticky; inset: 0 auto auto; flex: none; box-shadow: none; }
   .ask-head .menu { display: none; } } /* the button in the top bar closes it */
 @media (max-width: 1100px) { .ask-open { min-width: 0; padding: 0 8px; } #start { display: none; } .ask-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 900px) {
+  /* A page of its own, like the menu: the same top line and close button, and the content starts at the same --edge.
+     The suggestions wait at the bottom, by the text box, until something is asked. Nothing to press is under 48px */
+  .ask { --edge: max(20px, 50% - 260px); left: 0; z-index: 9; width: auto; border: 0; box-shadow: none; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .ask-on { overflow: hidden; }
+  .ask-head { height: 56px; padding: 0 var(--edge); }
+  .ask-head h2 { gap: 10px; font-size: 17px; }
+  .ask-head h2 svg { width: 22px; height: 22px; }
+  .ask-head .menu { width: 48px; height: 48px; margin-right: -16px; }
+  .ask-head .menu svg { width: 24px; height: 24px; }
+  .ask-head .menu:hover { background: none; }
+  .ask-head .menu:active { background: none; color: var(--accent); }
+  .ask-log { padding: 20px var(--edge); gap: 16px; font-size: 16px; line-height: 1.45; }
+  .ask-log:focus-visible { outline-offset: -2px; }
+  .asked { padding: 10px 14px; }
+  .reply { gap: 12px; }
+  .reply .muted { font-size: 14px; }
+  .reply .scroll { max-height: none; } /* one thing to scroll, not a box inside a page */
+  .reply:only-child { flex: 1 0 auto; padding: 0; }
+  .asked + .reply:last-child { min-height: calc(100% - 50px); } /* the page's height less the question's, so each new question starts at the top */
+  .reply:only-child .suggest { margin-top: auto; }
+  .suggest { align-items: stretch; gap: 8px; }
+  .suggest button { min-height: 48px; padding: 10px 14px; font-size: 15px; }
+  .reply .foot { align-items: center; }
+  .reply .foot button { min-height: 48px; font-size: 15px; }
+  .reply ul { gap: 0; }
+  .reply li { position: relative; min-height: 48px; align-content: center; padding: 8px 0; }
+  .reply li a::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the story */
+  .ask form { padding: 12px var(--edge); }
+  .ask :is(input, form button) { height: 48px; font-size: 16px; }
+  .ask input { padding: 0 14px; }
+  .ask form button { padding: 0 20px; }
+  .ask button { -webkit-tap-highlight-color: transparent; }
+  .suggest button:active { background: var(--sunken); }
+  .ask form button:active { opacity: .8; }
+}
+@media (max-width: 900px) and (hover: none) { .suggest button:not(:active):hover { background: none; } } /* a tap leaves no shading behind */
 </style>
 </head>
 <body>
@@ -646,12 +723,15 @@ main:has(.docs) { max-width: none; }
     <form class="search" id="search" role="search">
       <label for="search-text"></label>
       <input type="search" id="search-text" placeholder="Search metrics, dates, locations" aria-label="Search metrics, dates, locations and cards" autocomplete="off" spellcheck="false" enterkeyhint="go">
-      <kbd title="Press / to search" aria-hidden="true">/</kbd>
+      <kbd title="Press / to search" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M8 15.5l4-11" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></kbd>
+      <button class="menu" id="search-close" type="button" aria-label="Close search"></button><!-- phones only -->
     </form>
     <div class="time" id="time">
       <div class="segment" id="presets" role="group" aria-label="Period shown"></div>
+      <div class="switcher" id="switcher" role="group" aria-label="Period shown"></div><!-- phones only, in place of the buttons -->
       <div class="period"><span id="start"></span><select id="end" aria-label="Last month shown"></select></div>
     </div>
+    <button class="menu" id="search-open" type="button" aria-label="Search" aria-expanded="false" aria-controls="search"></button><!-- phones only -->
     <button class="ask-open" id="ask-open" type="button" aria-expanded="false" aria-controls="ask"></button>
   </div>
   <div id="past" role="status"></div>
@@ -2225,6 +2305,7 @@ window.DOCS = {
     const was = !!state.query, now = !!text.trim();
     if (!was && now) state.back = scrollY;
     state.query = now ? text : '';
+    if (now) showSearch(true); // also when a wide window with a search in it is made narrow
     state.showAll = false;
     if (was || now) render();
     if (now) scrollTo({ top: 0, behavior: 'instant' });
@@ -2234,6 +2315,19 @@ window.DOCS = {
     state.query = '';
     $('search-text').value = '';
     clearTimeout(typing);
+    showSearch(false);
+  }
+  // On phones the search box opens over the page, under the top bar. On wider screens it is always in the bar
+  function showSearch(open) {
+    root.toggle('search-on', open);
+    $('search-open').setAttribute('aria-expanded', open);
+  }
+  function closeSearch() {
+    clearTimeout(typing);
+    $('search-text').value = '';
+    search('');
+    showSearch(false);
+    $('search-open').focus({ preventScroll: true });
   }
   let typing;
 
@@ -2267,13 +2361,17 @@ window.DOCS = {
     document.documentElement.classList.toggle('in-past', past);
     document.title = `${past ? `${name(state.to)} · ` : ''}Nigeria oil and gas dashboard`;
     $('past').replaceChildren(...(past ? [
-      h('span', {}, h('b', {}, `You are viewing the past: ${name(state.from)} to ${name(state.to)}. `), `Data is available up to ${name(LAST)}.`),
-      h('button', { type: 'button', onclick: () => { setPeriod(state.span, LAST); $('end').focus({ preventScroll: true }); } }, 'Back to latest')] : []));
+      // Phones get the short wording. style.css shows one or the other
+      h('span', { class: 'wide-only' }, h('b', {}, `You are viewing the past: ${name(state.from)} to ${name(state.to)}. `), `Data is available up to ${name(LAST)}.`),
+      h('span', { class: 'phone-only' }, `Viewing ${name(state.from)} to ${name(state.to)}`),
+      h('button', { type: 'button', onclick: () => { setPeriod(state.span, LAST); $('end').focus({ preventScroll: true }); } }, h('span', { class: 'wide-only' }, 'Back to latest'), h('span', { class: 'phone-only' }, 'Latest'))] : []));
 
     $('start').textContent = `${name(state.from)} to`;
     $('end').value = state.to;
     drawMenu();
     for (const b of $('presets').children) b.setAttribute('aria-pressed', +b.dataset.n === state.span);
+    $('span').textContent = spanTitle(state.span);
+    for (const b of $('switcher').querySelectorAll('button')) b.setAttribute('aria-disabled', !stepPeriod(+b.dataset.step));
   }
 
   // --- Controls -----------------------------------------------------------
@@ -2281,6 +2379,9 @@ window.DOCS = {
     Object.assign(state, { span, to, from: Math.max(0, to - span + 1) });
     render();
   }
+  // Phones step through the same periods with arrows. The one before or after the period shown, if there is one
+  const stepPeriod = by => periods[periods.findIndex(p => p.months === state.span) + by];
+  const spanTitle = n => n > LAST ? 'All months' : n < 12 ? `${n} months` : n === 12 ? '1 year' : `${n / 12} years`;
   function setView(id) {
     clearSearch();
     state.view = id;
@@ -2295,19 +2396,22 @@ window.DOCS = {
     s('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 * grid / 20, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
     return svg;
   }
+  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'; // Lucide's, on a 24-unit grid
   function drawMenu() {
     const focused = document.activeElement?.dataset?.id;
     $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, g.group ? h('p', { class: 'label' }, g.group) : null, ...g.items.map(p =>
         h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view && !state.query ? 'page' : 'false',
-          onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))))));
+          onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))),
+      g.group === 'Reference' ? h('button', { type: 'button', class: 'item', id: 'help-row' }, icon(QUESTION, 24), h('span', { class: 'label' }, 'Help center')) : null)));
     if (focused) $('views').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  // Wide screens fold the sidebar down to icons; on small screens it is a panel over the page
+  // Wide screens fold the sidebar down to icons; on small screens it is a page of its own
   const small = matchMedia('(max-width: 900px)'), root = document.documentElement.classList;
   function menuState() {
     const open = small.matches ? root.contains('drawer') : !root.contains('folded');
     document.querySelector('.content').inert = small.matches && open;
+    $('menu').replaceChildren(icon(small.matches ? 'M3 5h14M3 10h14M3 15h14' : 'M3 4h14v12H3zM8 4v12')); // three lines on small screens, a sidebar on wide ones
     $('menu').setAttribute('aria-expanded', open);
     $('menu').setAttribute('aria-label', open ? 'Collapse menu' : 'Open menu');
   }
@@ -2317,14 +2421,13 @@ window.DOCS = {
   }
   function remember(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } }
   function recall(key) { try { return localStorage.getItem(key); } catch { return null; } }
-  $('menu').append(icon('M3 4h14v12H3zM8 4v12'));
   if (recall('folded') === 'yes') root.add('folded');
   // The transition is on only while folding, so nothing glides when the page loads or the window changes size
   let moving;
   $('menu').addEventListener('click', () => {
     if (small.matches) {
       root.toggle('drawer');
-      if (root.contains('drawer')) $('views').querySelector('[aria-current="page"], .item').focus({ preventScroll: true });
+      if (root.contains('drawer')) ($('views').querySelector('[aria-current="page"]') || $('views').querySelector('.item')).focus({ preventScroll: true });
     } else {
       root.add('moving');
       clearTimeout(moving);
@@ -2355,7 +2458,21 @@ window.DOCS = {
     if (state.query !== $('search-text').value) search($('search-text').value);
     if (state.query) { $('search-text').blur(); state.enter(); }
   });
+  $('search-open').append(icon('M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM13 13l4 4'));
+  $('search-open').addEventListener('click', () => {
+    if (root.contains('search-on')) return closeSearch();
+    showSearch(true);
+    $('search-text').focus({ preventScroll: true });
+  });
+  $('search-close').append(icon('M5 5l10 10M15 5L5 15'));
+  $('search-close').addEventListener('click', closeSearch);
+  // An empty box closes when the page is tapped
+  document.addEventListener('click', e => {
+    if (root.contains('search-on') && !$('search-text').value && !e.composedPath().some(x => x === $('search') || x === $('search-open'))) showSearch(false);
+  });
+  const phone = matchMedia('(max-width: 800px)');
   function moveThrough(e) {
+    if (e.key === 'Escape' && phone.matches) { e.preventDefault(); e.stopPropagation(); return closeSearch(); }
     if (!state.query) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('search-text').value = ''; search(''); return $('search-text').focus({ preventScroll: true }); }
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -2370,6 +2487,7 @@ window.DOCS = {
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea')) return;
     e.preventDefault();
+    showSearch(true);
     $('search-text').focus();
     $('search-text').select();
   });
@@ -2399,11 +2517,25 @@ window.DOCS = {
       { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'forwards' });
     slide.onfinish = () => { panel.hidden = !open; slide.cancel(); slide = null; };
   }
+  // On small screens the panel is a full page. A phone's keyboard slides over the page without making it shorter, so the
+  // panel is kept to the part still in view, with its title and text box both showing.
+  const view = window.visualViewport;
+  function fitAsk() {
+    const panel = $('ask'), covered = asking && small.matches && view && view.scale === 1 && innerHeight - view.height > 80;
+    panel.style.height = covered ? `${view.height}px` : '';
+    panel.style.top = covered ? `${view.offsetTop}px` : '';
+  }
+  view?.addEventListener('resize', fitAsk);
+  view?.addEventListener('scroll', fitAsk);
+  small.addEventListener('change', fitAsk);
   function toggleAsk(open) {
     if (open !== asking) slideAsk(open);
     asking = open;
+    root.toggle('ask-on', open);
+    fitAsk();
     askButton(open);
-    (open ? $('ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
+    // On small screens the text box waits for a tap, so the keyboard doesn't cover the suggestions
+    (open ? $(small.matches ? 'ask-log' : 'ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
   }
   function ask(question) {
     if (!question.trim()) return;
@@ -2423,7 +2555,9 @@ window.DOCS = {
     log.append(asked, reply);
     log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
   }
-  const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
+  // Ready for the next question, except on small screens, where the keyboard makes way for the answer
+  const afterAsking = () => small.matches ? $('ask-log').focus({ preventScroll: true }) : $('ask-text').focus({ preventScroll: true });
+  const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); afterAsking(); } }, q)));
   askButton(false);
   $('ask-open').addEventListener('click', () => toggleAsk(!asking));
   // On small screens the button is in the menu instead
@@ -2434,8 +2568,8 @@ window.DOCS = {
       h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon(CROSS))),
     h('div', { class: 'ask-log', id: 'ask-log', role: 'log', 'aria-label': 'Answers', tabindex: 0 },
       h('div', { class: 'reply' }, h('p', {}, 'Ask about the oil and gas figures on this dashboard. Every answer is looked up in its data.'), suggestions())),
-    h('form', { onsubmit: e => { e.preventDefault(); ask($('ask-text').value); $('ask-text').value = ''; } },
-      h('input', { id: 'ask-text', type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Ask a question', 'aria-label': 'Your question' }),
+    h('form', { onsubmit: e => { e.preventDefault(); if (!$('ask-text').value.trim()) return; ask($('ask-text').value); $('ask-text').value = ''; if (small.matches) afterAsking(); } },
+      h('input', { id: 'ask-text', type: 'text', maxlength: 200, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Ask a question', 'aria-label': 'Your question' }),
       h('button', { type: 'submit' }, 'Ask')));
   $('ask').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); toggleAsk(false); } });
 
@@ -2459,6 +2593,11 @@ window.DOCS = {
 
   $('presets').append(...periods.map(p =>
     h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'all-months', title: 'Every month in the data' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
+  const arrow = (step, label, d) => h('button', { type: 'button', 'data-step': step, 'aria-label': label, onclick: () => {
+    const next = stepPeriod(step);
+    if (next) setPeriod(next.months, state.to);
+  } }, icon(d));
+  $('switcher').append(arrow(-1, 'Shorter period', 'M12 5l-5 5 5 5'), h('span', { id: 'span', 'aria-live': 'polite' }), arrow(1, 'Longer period', 'M8 5l5 5-5 5'));
   for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
@@ -2478,7 +2617,6 @@ window.DOCS = {
     $('theme').title = label;
     $('theme').setAttribute('aria-label', label);
   }
-  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01';
   // There is no help or settings page yet
   $('help').append(icon(QUESTION, 24));
   $('settings').append(icon(GEAR, 24));

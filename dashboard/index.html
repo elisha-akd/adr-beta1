@@ -39,12 +39,15 @@
     <form class="search" id="search" role="search">
       <label for="search-text"></label>
       <input type="search" id="search-text" placeholder="Search metrics, dates, locations" aria-label="Search metrics, dates, locations and cards" autocomplete="off" spellcheck="false" enterkeyhint="go">
-      <kbd title="Press / to search" aria-hidden="true">/</kbd>
+      <kbd title="Press / to search" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M8 15.5l4-11" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></kbd>
+      <button class="menu" id="search-close" type="button" aria-label="Close search"></button><!-- phones only -->
     </form>
     <div class="time" id="time">
       <div class="segment" id="presets" role="group" aria-label="Period shown"></div>
+      <div class="switcher" id="switcher" role="group" aria-label="Period shown"></div><!-- phones only, in place of the buttons -->
       <div class="period"><span id="start"></span><select id="end" aria-label="Last month shown"></select></div>
     </div>
+    <button class="menu" id="search-open" type="button" aria-label="Search" aria-expanded="false" aria-controls="search"></button><!-- phones only -->
     <button class="ask-open" id="ask-open" type="button" aria-expanded="false" aria-controls="ask"></button>
   </div>
   <div id="past" role="status"></div>

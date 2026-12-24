@@ -890,6 +890,7 @@
     const was = !!state.query, now = !!text.trim();
     if (!was && now) state.back = scrollY;
     state.query = now ? text : '';
+    if (now) showSearch(true); // also when a wide window with a search in it is made narrow
     state.showAll = false;
     if (was || now) render();
     if (now) scrollTo({ top: 0, behavior: 'instant' });
@@ -899,6 +900,19 @@
     state.query = '';
     $('search-text').value = '';
     clearTimeout(typing);
+    showSearch(false);
+  }
+  // On phones the search box opens over the page, under the top bar. On wider screens it is always in the bar
+  function showSearch(open) {
+    root.toggle('search-on', open);
+    $('search-open').setAttribute('aria-expanded', open);
+  }
+  function closeSearch() {
+    clearTimeout(typing);
+    $('search-text').value = '';
+    search('');
+    showSearch(false);
+    $('search-open').focus({ preventScroll: true });
   }
   let typing;
 
@@ -932,13 +946,17 @@
     document.documentElement.classList.toggle('in-past', past);
     document.title = `${past ? `${name(state.to)} · ` : ''}Nigeria oil and gas dashboard`;
     $('past').replaceChildren(...(past ? [
-      h('span', {}, h('b', {}, `You are viewing the past: ${name(state.from)} to ${name(state.to)}. `), `Data is available up to ${name(LAST)}.`),
-      h('button', { type: 'button', onclick: () => { setPeriod(state.span, LAST); $('end').focus({ preventScroll: true }); } }, 'Back to latest')] : []));
+      // Phones get the short wording. style.css shows one or the other
+      h('span', { class: 'wide-only' }, h('b', {}, `You are viewing the past: ${name(state.from)} to ${name(state.to)}. `), `Data is available up to ${name(LAST)}.`),
+      h('span', { class: 'phone-only' }, `Viewing ${name(state.from)} to ${name(state.to)}`),
+      h('button', { type: 'button', onclick: () => { setPeriod(state.span, LAST); $('end').focus({ preventScroll: true }); } }, h('span', { class: 'wide-only' }, 'Back to latest'), h('span', { class: 'phone-only' }, 'Latest'))] : []));
 
     $('start').textContent = `${name(state.from)} to`;
     $('end').value = state.to;
     drawMenu();
     for (const b of $('presets').children) b.setAttribute('aria-pressed', +b.dataset.n === state.span);
+    $('span').textContent = spanTitle(state.span);
+    for (const b of $('switcher').querySelectorAll('button')) b.setAttribute('aria-disabled', !stepPeriod(+b.dataset.step));
   }
 
   // --- Controls -----------------------------------------------------------
@@ -946,6 +964,9 @@
     Object.assign(state, { span, to, from: Math.max(0, to - span + 1) });
     render();
   }
+  // Phones step through the same periods with arrows. The one before or after the period shown, if there is one
+  const stepPeriod = by => periods[periods.findIndex(p => p.months === state.span) + by];
+  const spanTitle = n => n > LAST ? 'All months' : n < 12 ? `${n} months` : n === 12 ? '1 year' : `${n / 12} years`;
   function setView(id) {
     clearSearch();
     state.view = id;
@@ -960,19 +981,22 @@
     s('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 * grid / 20, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
     return svg;
   }
+  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'; // Lucide's, on a 24-unit grid
   function drawMenu() {
     const focused = document.activeElement?.dataset?.id;
     $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, g.group ? h('p', { class: 'label' }, g.group) : null, ...g.items.map(p =>
         h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view && !state.query ? 'page' : 'false',
-          onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))))));
+          onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))),
+      g.group === 'Reference' ? h('button', { type: 'button', class: 'item', id: 'help-row' }, icon(QUESTION, 24), h('span', { class: 'label' }, 'Help center')) : null)));
     if (focused) $('views').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  // Wide screens fold the sidebar down to icons; on small screens it is a panel over the page
+  // Wide screens fold the sidebar down to icons; on small screens it is a page of its own
   const small = matchMedia('(max-width: 900px)'), root = document.documentElement.classList;
   function menuState() {
     const open = small.matches ? root.contains('drawer') : !root.contains('folded');
     document.querySelector('.content').inert = small.matches && open;
+    $('menu').replaceChildren(icon(small.matches ? 'M3 5h14M3 10h14M3 15h14' : 'M3 4h14v12H3zM8 4v12')); // three lines on small screens, a sidebar on wide ones
     $('menu').setAttribute('aria-expanded', open);
     $('menu').setAttribute('aria-label', open ? 'Collapse menu' : 'Open menu');
   }
@@ -982,14 +1006,13 @@
   }
   function remember(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } }
   function recall(key) { try { return localStorage.getItem(key); } catch { return null; } }
-  $('menu').append(icon('M3 4h14v12H3zM8 4v12'));
   if (recall('folded') === 'yes') root.add('folded');
   // The transition is on only while folding, so nothing glides when the page loads or the window changes size
   let moving;
   $('menu').addEventListener('click', () => {
     if (small.matches) {
       root.toggle('drawer');
-      if (root.contains('drawer')) $('views').querySelector('[aria-current="page"], .item').focus({ preventScroll: true });
+      if (root.contains('drawer')) ($('views').querySelector('[aria-current="page"]') || $('views').querySelector('.item')).focus({ preventScroll: true });
     } else {
       root.add('moving');
       clearTimeout(moving);
@@ -1020,7 +1043,21 @@
     if (state.query !== $('search-text').value) search($('search-text').value);
     if (state.query) { $('search-text').blur(); state.enter(); }
   });
+  $('search-open').append(icon('M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM13 13l4 4'));
+  $('search-open').addEventListener('click', () => {
+    if (root.contains('search-on')) return closeSearch();
+    showSearch(true);
+    $('search-text').focus({ preventScroll: true });
+  });
+  $('search-close').append(icon('M5 5l10 10M15 5L5 15'));
+  $('search-close').addEventListener('click', closeSearch);
+  // An empty box closes when the page is tapped
+  document.addEventListener('click', e => {
+    if (root.contains('search-on') && !$('search-text').value && !e.composedPath().some(x => x === $('search') || x === $('search-open'))) showSearch(false);
+  });
+  const phone = matchMedia('(max-width: 800px)');
   function moveThrough(e) {
+    if (e.key === 'Escape' && phone.matches) { e.preventDefault(); e.stopPropagation(); return closeSearch(); }
     if (!state.query) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('search-text').value = ''; search(''); return $('search-text').focus({ preventScroll: true }); }
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -1035,6 +1072,7 @@
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea')) return;
     e.preventDefault();
+    showSearch(true);
     $('search-text').focus();
     $('search-text').select();
   });
@@ -1064,11 +1102,25 @@
       { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'forwards' });
     slide.onfinish = () => { panel.hidden = !open; slide.cancel(); slide = null; };
   }
+  // On small screens the panel is a full page. A phone's keyboard slides over the page without making it shorter, so the
+  // panel is kept to the part still in view, with its title and text box both showing.
+  const view = window.visualViewport;
+  function fitAsk() {
+    const panel = $('ask'), covered = asking && small.matches && view && view.scale === 1 && innerHeight - view.height > 80;
+    panel.style.height = covered ? `${view.height}px` : '';
+    panel.style.top = covered ? `${view.offsetTop}px` : '';
+  }
+  view?.addEventListener('resize', fitAsk);
+  view?.addEventListener('scroll', fitAsk);
+  small.addEventListener('change', fitAsk);
   function toggleAsk(open) {
     if (open !== asking) slideAsk(open);
     asking = open;
+    root.toggle('ask-on', open);
+    fitAsk();
     askButton(open);
-    (open ? $('ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
+    // On small screens the text box waits for a tap, so the keyboard doesn't cover the suggestions
+    (open ? $(small.matches ? 'ask-log' : 'ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
   }
   function ask(question) {
     if (!question.trim()) return;
@@ -1088,7 +1140,9 @@
     log.append(asked, reply);
     log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
   }
-  const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
+  // Ready for the next question, except on small screens, where the keyboard makes way for the answer
+  const afterAsking = () => small.matches ? $('ask-log').focus({ preventScroll: true }) : $('ask-text').focus({ preventScroll: true });
+  const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); afterAsking(); } }, q)));
   askButton(false);
   $('ask-open').addEventListener('click', () => toggleAsk(!asking));
   // On small screens the button is in the menu instead
@@ -1099,8 +1153,8 @@
       h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon(CROSS))),
     h('div', { class: 'ask-log', id: 'ask-log', role: 'log', 'aria-label': 'Answers', tabindex: 0 },
       h('div', { class: 'reply' }, h('p', {}, 'Ask about the oil and gas figures on this dashboard. Every answer is looked up in its data.'), suggestions())),
-    h('form', { onsubmit: e => { e.preventDefault(); ask($('ask-text').value); $('ask-text').value = ''; } },
-      h('input', { id: 'ask-text', type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Ask a question', 'aria-label': 'Your question' }),
+    h('form', { onsubmit: e => { e.preventDefault(); if (!$('ask-text').value.trim()) return; ask($('ask-text').value); $('ask-text').value = ''; if (small.matches) afterAsking(); } },
+      h('input', { id: 'ask-text', type: 'text', maxlength: 200, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Ask a question', 'aria-label': 'Your question' }),
       h('button', { type: 'submit' }, 'Ask')));
   $('ask').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); toggleAsk(false); } });
 
@@ -1124,6 +1178,11 @@
 
   $('presets').append(...periods.map(p =>
     h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'all-months', title: 'Every month in the data' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
+  const arrow = (step, label, d) => h('button', { type: 'button', 'data-step': step, 'aria-label': label, onclick: () => {
+    const next = stepPeriod(step);
+    if (next) setPeriod(next.months, state.to);
+  } }, icon(d));
+  $('switcher').append(arrow(-1, 'Shorter period', 'M12 5l-5 5 5 5'), h('span', { id: 'span', 'aria-live': 'polite' }), arrow(1, 'Longer period', 'M8 5l5 5-5 5'));
   for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
@@ -1143,7 +1202,6 @@
     $('theme').title = label;
     $('theme').setAttribute('aria-label', label);
   }
-  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01';
   // There is no help or settings page yet
   $('help').append(icon(QUESTION, 24));
   $('settings').append(icon(GEAR, 24));
