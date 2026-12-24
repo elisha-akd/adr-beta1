@@ -37,7 +37,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .side { position: sticky; top: 0; z-index: 6; width: 204px; height: 100vh; height: 100dvh; flex: none; display: flex; flex-direction: column;
   background: var(--menu); }
 .brand { height: 53px; flex: none; display: flex; align-items: center; padding: 0 18px 0 24px; font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; border-bottom: 1px solid var(--menu-line); }
-.flag { width: 24px; height: 12px; margin-left: 9px; flex: none; border-radius: 1.5px; box-shadow: 0 0 0 1px var(--line); }
+.logo { display: block; width: 120px; height: auto; }
+:root[data-theme="dark"] .logo { filter: invert(1) hue-rotate(180deg); } /* the navy is too dark to read on a dark menu */
 #views { flex: 1; overflow-y: auto; padding: 14px 0 10px; display: flex; flex-direction: column; }
 #views .group:last-child { margin-top: auto; } /* Reference sits at the bottom */
 .group p { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); padding: 14px 18px 5px 24px; }
@@ -458,11 +459,11 @@ main:has(.docs) { max-width: none; }
      that can glide, so the words fade and stay readable to screen readers */
   .side { overflow: hidden; }
   .side .item:focus-visible { outline-offset: -2px; } /* kept inside, where it isn't cut off */
-  .brand .label { max-width: 130px; overflow: hidden; }
+  .logo-window { width: 120px; overflow: hidden; }
   .side .label { opacity: 1; }
   .group p { position: relative; }
   .group p::after { content: ""; position: absolute; left: 12px; width: 30px; top: 27px; height: 1px; background: var(--menu-line); opacity: 0; }
-  .moving :is(.side, #views .item, .brand, .flag, .side .label, .group p, .side-foot .profile, #theme),
+  .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #theme),
   .moving :is(.group p, .side-foot)::after, .moving .side-foot::before {
     transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, border-radius, opacity, visibility, color; }
   .folded .side { width: 54px; }
@@ -471,8 +472,7 @@ main:has(.docs) { max-width: none; }
   .folded .side-foot::before { left: 12px; right: 12px; }
   .folded #theme { opacity: 0; visibility: hidden; } /* only in the open sidebar */
   .folded .brand { padding: 11px 0 0 15px; }
-  .folded .brand .label { max-width: 0; }
-  .folded .flag { margin: 0; }
+  .folded .logo-window { width: 24px; } /* only the mark, which is the first 23px of the logo */
   .folded .side .label { opacity: 0; }
   /* Group names keep their height, with a line in place of the words */
   .folded .side .group p { opacity: 1; color: transparent; }
@@ -485,7 +485,7 @@ main:has(.docs) { max-width: none; }
     background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
   .drawer .side { display: flex; }
   .drawer { overflow: hidden; }
-  .brand { height: 48px; padding: 0 0 0 6px; border: 0; }
+  .brand { height: 48px; padding: 0 0 0 4px; border: 0; } /* in line with the account picture below */
   #menu-close { display: grid; width: 44px; height: 44px; margin: 0 -4px 0 auto; }
   #menu-close svg { width: 24px; height: 24px; }
   /* Pages are tiles: the three data pages, then the two for reference */

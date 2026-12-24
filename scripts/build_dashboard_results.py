@@ -38,6 +38,7 @@ Every figure covers the whole chosen period, except gas_years. Up to one year is
 same months a year earlier; longer periods with the equal period just before.
 Averages are weighted by days in the month.
 """
+import base64
 import csv
 import json
 from calendar import month_abbr, monthrange
@@ -677,6 +678,11 @@ for tag, file, wrap in [
         raise ValueError(f"index.html no longer contains {tag}")
     body = (OUT.parent / file).read_text(encoding="utf-8").replace("</script", "<\\/script")
     page = page.replace(tag, f"<{wrap}>\n{body}</{wrap}>")
+logo = "assets/euporia-logo.png"
+if f'src="{logo}"' not in page:
+    raise ValueError(f"index.html no longer contains {logo}")
+page = page.replace(f'src="{logo}"', "src=\"data:image/png;base64,"
+                    + base64.b64encode((OUT.parent / logo).read_bytes()).decode() + '"')
 SHARE = OUT.parent / "nigeria-oil-gas-dashboard.html"
 SHARE.write_text(page, encoding="utf-8")
 
