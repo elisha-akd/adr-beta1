@@ -42,20 +42,27 @@
     $('password-toggle').setAttribute('aria-pressed', 'false');
   }
 
-  $('username-form').addEventListener('submit', event => {
-    event.preventDefault();
+  // The line fills to the password once the account is known, then to the button once a password is typed.
+  function showFlow() {
+    const typed = identified && $('password').value !== '';
+    $('account-station').className = `login-station ${identified ? 'flowing' : 'open'}`;
+    $('password-station').className = `login-station ${typed ? 'flowing' : identified ? 'open' : ''}`;
+    $('password-lock').setAttribute('href', identified ? '#lock-open' : '#lock');
+  }
+  function setIdentified(value) {
+    identified = value;
+    $('password').value = '';
+    maskPassword();
     clearError('username');
-    if ($('username').value.trim().toLowerCase() !== DEMO_USER.username) {
-      showError('username', 'Use jiggy.bola.');
-      return;
-    }
-    identified = true;
-    $('profile-name').textContent = DEMO_USER.name;
-    $('profile-role').textContent = DEMO_USER.role;
-    $('username-form').hidden = true;
-    $('password-panel').hidden = false;
-    $('password').focus();
-  });
+    clearError('password');
+    $('username-entry').hidden = value;
+    $('profile-entry').hidden = !value;
+    $('password').disabled = !value;
+    $('password-toggle').hidden = !value;
+    $('sign-in').textContent = value ? 'Sign in' : 'Continue';
+    showFlow();
+  }
+  setIdentified(false);
 
   $('password-toggle').addEventListener('click', () => {
     const show = $('password').type === 'password';
@@ -64,20 +71,28 @@
     $('password-toggle').setAttribute('aria-pressed', String(show));
   });
   $('change-account').addEventListener('click', () => {
-    identified = false;
-    $('password').value = '';
-    maskPassword();
-    clearError('password');
-    $('password-panel').hidden = true;
-    $('username-form').hidden = false;
+    setIdentified(false);
     $('username').focus();
   });
-  for (const field of ['username', 'password']) $(field).addEventListener('input', () => clearError(field));
+  for (const field of ['username', 'password']) $(field).addEventListener('input', () => { clearError(field); showFlow(); });
 
-  $('password-form').addEventListener('submit', event => {
+  $('login-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (!identified || !$('password').value) return;
-    clearError('password');
+    if (!identified) {
+      if ($('username').value.trim().toLowerCase() !== DEMO_USER.username) {
+        showError('username', 'Use jiggy.bola.');
+        return;
+      }
+      $('profile-name').textContent = DEMO_USER.name;
+      $('profile-role').textContent = DEMO_USER.role;
+      setIdentified(true);
+      $('password').focus();
+      return;
+    }
+    if (!$('password').value) {
+      showError('password', 'Enter a password.');
+      return;
+    }
     try {
       sessionStorage.setItem('adr-demo-profile', JSON.stringify(DEMO_USER));
     } catch {
@@ -91,6 +106,7 @@
   addEventListener('pageshow', () => {
     $('password').value = '';
     maskPassword();
+    showFlow();
     $('sign-in').disabled = false;
   });
 })();
