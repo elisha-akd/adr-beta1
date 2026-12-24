@@ -105,6 +105,7 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; line-height: 18px; min-w
 .results-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
 .results-head h2 { font-size: 20px; letter-spacing: -.3px; font-weight: 600; overflow-wrap: anywhere; }
 .results-head .muted { margin-top: 4px; font-size: 13px; }
+.results-head p:empty { display: none; }
 .ask-this, .show-all { flex: none; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 0 12px; height: 36px; font-size: 13px; font-weight: 600; }
 .ask-this:hover, .show-all:hover { background: var(--sunken); }
 .show-all { margin-top: 16px; }
@@ -476,10 +477,11 @@ main:has(.docs) { max-width: none; }
   .side .label { opacity: 1; }
   .group p { position: relative; }
   .group p::after { content: ""; position: absolute; left: 12px; width: 30px; top: 27px; height: 1px; background: var(--menu-line); opacity: 0; }
-  .moving :is(.side, .brand, .flag, .side .label, .group p, .side-foot .profile, #theme),
+  .moving :is(.side, #views .item, .brand, .flag, .side .label, .group p, .side-foot .profile, #theme),
   .moving :is(.group p, .side-foot)::after, .moving .side-foot::before {
-    transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, opacity, visibility, color; }
+    transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, border-radius, opacity, visibility, color; }
   .folded .side { width: 54px; }
+  .folded #views .item { width: calc(100% - 10px); margin: 0 5px; padding: 6px 13px; border-radius: 10px; } /* a rounded square around the icon */
   .folded .side-foot .profile { padding: 6px 7px; }
   .folded .side-foot::before { left: 12px; right: 12px; }
   .folded #theme { opacity: 0; visibility: hidden; } /* only in the open sidebar */
@@ -643,7 +645,7 @@ main:has(.docs) { max-width: none; }
     <h1 id="page-title"></h1>
     <form class="search" id="search" role="search">
       <label for="search-text"></label>
-      <input type="search" id="search-text" placeholder="Search metrics, dates, terminals" aria-label="Search metrics, dates, terminals and cards" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <input type="search" id="search-text" placeholder="Search metrics, dates, locations" aria-label="Search metrics, dates, locations and cards" autocomplete="off" spellcheck="false" enterkeyhint="go">
       <kbd title="Press / to search" aria-hidden="true">/</kbd>
     </form>
     <div class="time" id="time">
@@ -2202,8 +2204,8 @@ window.DOCS = {
     const head = h('div', { class: 'results-head' },
       h('div', { role: 'status' }, h('h2', {}, count ? `Results for “${query}”` : `Nothing found for “${query}”`),
         ...notesFor.map(t => h('p', { class: 'muted' }, t)),
-        count && best ? h('p', { class: 'muted enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}`) : null,
-        count && figures.length ? h('p', { class: 'muted' }, dated ? `Figures are for ${when}, from your search.` : `Figures are for the period chosen above. Add a date to change it, such as “${r.corrected || query} 2024”.`) : null),
+        count ? h('p', { class: 'muted' }, best ? h('span', { class: 'enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}. `) : null,
+          figures.length ? (dated ? `Figures are for ${when}, from your search.` : `Figures are for the selected period unless you add a date to the query, for example “${r.corrected || query} 2024”.`) : null) : null),
       h('button', { type: 'button', class: 'ask-this', onclick: () => { if ($('ask').hidden) toggleAsk(true); ask(query); } }, 'Ask the data this'));
     const tries = count ? null : h('div', { class: 'suggest' }, ...['Bonny', 'Gas flared 2025', 'March 2026', 'Export value', 'Condensate'].map(t => h('button', { type: 'button', onclick: () => { $('search-text').value = t; search(t); $('search-text').focus(); } }, t)));
     return h('section', { class: 'results', 'aria-label': 'Search results' }, head, tries,
