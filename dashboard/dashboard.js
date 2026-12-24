@@ -1,7 +1,7 @@
 // Draws the dashboard from window.RESULTS (see scripts/build_dashboard_results.py).
 // Figures are calculated in that script. This file only looks them up and draws them.
 (() => {
-  const { months, sources, series, notes, periods, news, docs, terminals, connections } = window.RESULTS;
+  const { months, sources, series, notes, periods, gas_years: gasYears, news, docs, terminals, connections } = window.RESULTS;
   const LAST = months.length - 1;
   const EARLIEST = 2; // first end month offered: the shortest period is three months
   const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -24,7 +24,8 @@
           { type: 'line', keys: ['price'], colors: ['--c3'], height: 110 },
           { type: 'bar', keys: ['value'], colors: ['--c3'], height: 140 }] }] },
     { page: 'gas_view', title: 'Natural Gas', charts: [
-      { id: 'gas_split', title: 'Gas output by use', shares: true, cls: 'wide' },
+      { id: 'gas_split', yearSoFar: true, cls: 'wide',
+        panels: [{ type: 'bar', keys: ['gas_volume'], colors: ['--c1'], height: 190, values: true }] },
       { id: 'gas_sources', title: 'Where gas comes from', sub: UNITS.mmscfd,
         panels: [{ type: 'stack', keys: ['nonassociated', 'associated'], colors: ['--c2', '--c1'], height: 230, keyLines: 2 }] },
       { id: 'gas_uses', title: 'Where gas goes', sub: UNITS.mmscfd,
@@ -53,7 +54,7 @@
 
   const PER_PAGE = 5; // insights or headlines. style.css sets the same number of rows
 
-  const state = { tab: 'insights', page: 0, span: 12, from: LAST - 11, to: LAST, view: 'all', hover: null, tables: new Set() };
+  const state = { tab: 'insights', page: 0, span: 12, from: LAST - 11, to: LAST, view: 'all', hover: null, tables: new Set(), query: '' };
   const chosen = () => periods.find(p => p.months === state.span); // results for the chosen length of period
   const $ = id => document.getElementById(id);
 
@@ -99,8 +100,8 @@
   }
 
   // Months that get a vertical grid line: as many as fit, always on whole quarters or years
-  function gridMonths(most) {
-    const all = [...Array(state.to - state.from + 1).keys()].map(i => i + state.from);
+  function gridMonths(most, { from, to } = state) {
+    const all = [...Array(to - from + 1).keys()].map(i => i + from);
     for (const every of [1, 3, 6, 12]) {
       const some = all.filter(i => (+months[i].slice(5) - 1) % every === 0);
       if (some.length <= most || every === 12) return some;
@@ -111,12 +112,14 @@
   const fractions = (i, parts) => [...Array(i < state.to ? parts : 1).keys()].map(j => i + j / parts);
 
   // --- Chart panel --------------------------------------------------------
+  // chart.range sets its own months, for a chart that doesn't follow the chosen period.
+  // panel.values writes each month's figure above its bar, in place of the key.
   function drawPanel(box, panel, chart, isLast) {
-    const { from, to } = state, n = to - from + 1;
+    const { from, to } = chart.range || state, n = to - from + 1;
     const unit = series[panel.keys[0]].unit;
     const key = h('div', { class: 'key', style: panel.keyLines ? `min-height:${18 * panel.keyLines}px;align-content:flex-start` : '' });
     const width = Math.max(box.clientWidth, 220), labelled = isLast || chart.split;
-    const top = 18, pad = 8, bottom = pad + (labelled ? 21 : 1); // pad: space between zero and the edge of the box
+    const top = panel.values ? 34 : 18, pad = 8, bottom = pad + (labelled ? 21 : 1); // pad: space between zero and the edge of the box
     const left = 46, right = 1, inset = 6, height = panel.height + 16, base = height - bottom;
     const band = (width - left - right - 2 * inset) / n;
     const x = i => left + inset + band * (i - from + .5);
@@ -133,8 +136,8 @@
     const label = `${panel.keys.map(k => series[k].label).join(', ')}, ${name(from)} to ${name(to)}. Use the arrow keys to read each month.`;
     const svg = s('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', 'aria-label': label, tabindex: 0 });
     s('rect', { x: left, y: .5, width: width - left - right, height: base + pad - .5, rx: 8, class: 'frame' }, svg);
-    const parts = band > 60 ? Math.min(4, Math.ceil(band / 45)) : 1; // wide months get lines in between
-    for (const i of gridMonths((width - left) / 20).flatMap(m => fractions(m, parts))) s('line', { x1: x(i), x2: x(i), y1: 1, y2: base + pad, stroke: 'var(--grid)' }, svg);
+    const parts = band > 60 && !panel.values ? Math.min(4, Math.ceil(band / 45)) : 1; // wide months get lines in between
+    for (const i of gridMonths((width - left) / 20, { from, to }).flatMap(m => fractions(m, parts))) s('line', { x1: x(i), x2: x(i), y1: 1, y2: base + pad, stroke: 'var(--grid)' }, svg);
     // A line halfway between the labelled ones
     for (let v = step / 2; v < ceiling; v += step) s('line', { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: 'var(--grid)' }, svg);
     for (let v = 0; v <= ceiling + step / 1e3; v += step) {
@@ -144,12 +147,12 @@
       t.textContent = unit.startsWith('US$') ? `$${number(v, d)}${unit === 'US$bn' ? 'bn' : ''}` : unit === '%' ? `${number(v, d)}%` : number(v, d);
     }
     if (labelled) {
-      const every = n > 18 ? 12 : n > 8 ? 3 : 1;
+      const every = panel.values ? 1 : n > 18 ? 12 : n > 8 ? 3 : 1;
       for (const i of range) {
         const m = +months[i].slice(5) - 1;
         if (m % every) continue;
         const t = s('text', { x: x(i), y: height - 4, 'text-anchor': 'middle' }, svg);
-        t.textContent = every === 12 ? months[i].slice(0, 4) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
+        t.textContent = every === 12 ? months[i].slice(0, 4) : panel.values ? (band < 28 ? NAMES[m][0] : NAMES[m]) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
       }
     }
 
@@ -171,11 +174,12 @@
     }
     if (panel.type === 'line') line(panel.keys[0], panel.colors[0], true);
     if (panel.type === 'bar') {
-      const w = Math.max(Math.min(band - 2, 24), 1.5), k = panel.keys[0];
+      const w = panel.values ? Math.min(band * .64, 64) : Math.max(Math.min(band - 2, 24), 1.5), k = panel.keys[0];
       for (const i of range) {
         const yy = y(at(k, i)), r = Math.min(4, w / 2, base - yy);
         s('path', { d: `M${x(i) - w / 2},${base}V${yy + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${base}Z`,
           fill: `var(${panel.colors[0]})`, opacity: panel.keys[1] ? .35 : .85 }, svg);
+        if (panel.values) s('text', { x: x(i), y: yy - 6, 'text-anchor': 'middle', class: band < 28 ? 'value tight' : 'value' }, svg).textContent = number(at(k, i));
       }
       if (panel.keys[1]) line(panel.keys[1], panel.colors[1]);
     }
@@ -214,9 +218,10 @@
       const i = Math.max(from, Math.min(to, (state.hover ?? to + 1) + move)), r = svg.getBoundingClientRect();
       setHover(i, chart, r.left + x(i) * r.width / width, r.top + 40);
     });
-    box.append(key, svg);
+    box.append(...(panel.values ? [] : [key]), svg);
 
     return i => {
+      if (i < from || i > to) i = null; // another chart's month, not shown here
       const j = i ?? latest(mainKeys(panel));
       cross.setAttribute('visibility', i == null ? 'hidden' : 'visible');
       if (i != null) { cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); }
@@ -288,19 +293,26 @@
   // --- Cards --------------------------------------------------------------
   function goTo(id) {
     const section = SECTIONS.find(g => g.charts.some(c => c.id === id));
-    if (state.view !== 'all' && state.view !== section.page) { state.view = 'all'; render(); }
-    const card = $(`chart-${id}`);
-    card.scrollIntoView({ block: 'start' });
-    card.classList.add('found');
-    setTimeout(() => card.classList.remove('found'), 1600);
+    if (state.view !== 'all' && state.view !== section.page) state.view = 'all';
+    pointOut(`#chart-${id}`);
+  }
+  // Scroll to something on the page and light it up for a moment
+  function pointOut(selector) {
+    clearSearch();
+    render();
+    const e = document.querySelector(selector);
+    if (!e) return;
+    e.scrollIntoView({ block: 'start' });
+    e.classList.add('found');
+    setTimeout(() => e.classList.remove('found'), 1600);
   }
 
+  const across = i => (12 + 176 * (i - state.from) / (state.to - state.from)).toFixed(1); // out of 200
   function sparkline(k, size) {
     const svg = s('svg', { viewBox: '0 0 200 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
     const pts = [];
     for (let i = state.from; i <= state.to; i++) if (at(k, i) != null) pts.push([i, at(k, i)]);
     if (!pts.length) return svg;
-    const across = i => (12 + 176 * (i - state.from) / (state.to - state.from)).toFixed(1);
     const grid = (at, cls) => s('line', { ...at, class: cls, stroke: 'var(--grid)', 'vector-effect': 'non-scaling-stroke' }, svg);
     for (const y of [2, 14, 26, 38]) grid({ x1: 0, x2: 200, y1: y, y2: y }, '');
     // Larger screens get more horizontal lines
@@ -315,6 +327,15 @@
     return svg;
   }
 
+  // The highest and lowest months, named where they happen on the line
+  function extremes(k) {
+    const seen = series[k].values.slice(state.from, state.to + 1), known = seen.filter(v => v != null);
+    const high = Math.max(...known), low = Math.min(...known);
+    if (!known.length || high === low) return [];
+    return [['high', 'High', high], ['low', 'Low', low]].map(([cls, word, v]) =>
+      h('span', { class: `extreme ${cls}`, style: `--x:${across(state.from + seen.indexOf(v)) / 2}%` }, `${word} ${number(v)}`));
+  }
+
   function changeMark(ch) {
     const d = ch.unit === 'kbd' ? 0 : 1, a = +ch.amount.toFixed(d);
     const way = a > 0 ? 'up' : a < 0 ? 'down' : '';
@@ -324,22 +345,34 @@
   const changeLine = ch => ch ? h('p', { class: 'change' }, changeMark(ch), ` from ${chosen().compare}`)
     : h('p', { class: 'change' }, 'No earlier period to compare');
 
-  // One whole split into parts, in the same colours as the chart of gas uses
-  function splitCard(chart) {
+  const noteMarker = (keys, { from, to } = state) => months.some((m, i) => i >= from && i <= to && noteFor(keys, i))
+    ? h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'Month with a data note. Hover over it to read more.') : null;
+
+  // Gas produced in the year so far, month by month. Below it, the daily average for the
+  // chosen period split by use, in the same colours as the chart of gas uses
+  function gasCard(chart) {
+    const year = gasYears[state.to], title = `Gas output in ${year.year}`;
     const gas = chosen().cards.find(c => c.id === 'gas').by_month[state.to], { period, parts: unsorted } = chosen().gas_split[state.to];
     const parts = [...unsorted].sort((a, b) => b.value - a.value); // largest first
     const uses = SECTIONS.flatMap(g => g.charts).find(c => c.id === 'gas_uses').panels[0];
     const color = p => `var(${uses.colors[uses.keys.indexOf(p.series)]})`;
-    return h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
-      h('div', { class: 'head' }, h('div', {}, h('h3', {}, chart.title), h('p', { class: 'muted' }, `${period}, daily average`)),
-        sourceIcon(chart.title, ['gas', ...uses.keys])),
+    const box = h('div', { class: 'panel' });
+    const card = h('article', { class: `card ${chart.cls}`, id: `chart-${chart.id}` },
+      h('div', { class: 'head' }, h('div', {}, h('h3', {}, title), h('p', { class: 'muted' }, `${year.period}, total in billion cubic feet (bcf)`)),
+        sourceIcon(title, ['gas_volume', 'gas', ...uses.keys])),
+      h('div', { class: 'year-row' },
+        h('div', { class: 'lead-total' }, h('p', { class: 'figure' }, number(year.total), h('small', {}, ' bcf')),
+          year.change ? h('p', { class: 'change' }, changeMark(year.change), ` from ${year.against}`) : h('p', { class: 'change' }, 'No earlier year to compare')),
+        h('div', { class: 'year-chart' }, box, noteMarker(['gas_volume'], year))),
+      h('div', { class: 'second', id: 'gas-daily' }, h('h3', {}, 'Daily average by use'), h('p', { class: 'muted' }, period)),
       h('div', { class: 'total-row' },
-        h('div', { class: 'lead-total' }, h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change)),
+        h('div', { class: 'daily' }, h('p', { class: 'figure' }, number(gas.value), h('small', {}, ' mmscfd')), changeLine(gas.change)),
         h('ul', { class: 'parts' }, ...parts.map(p => h('li', {},
           h('span', { class: 'name' }, h('i', { style: `background:${color(p)}` }), series[p.series].label),
           h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`))))),
       h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
         h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
+    return { card, mount() { updaters.push(drawPanel(box, chart.panels[0], { ...chart, range: year }, true)); } };
   }
 
   // A few parts of one total, for the same period as the number cards
@@ -374,25 +407,23 @@
   function metric(id, size) {
     const all = chosen().cards, c = all.find(x => x.id === id), r = c.by_month[state.to];
     const money = c.unit === 'US$bn', bare = money || c.unit === '%';
-    const seen = series[c.spark].values.slice(state.from, state.to + 1).filter(v => v != null);
     const late = r.period !== all[0].by_month[state.to].period; // gas can be published later than oil
-    return h('div', { class: `metric ${size}` },
+    return h('div', { class: `metric ${size}`, id: `metric-${id}` },
       h('div', { class: 'head' }, h('h3', {}, h('button', { type: 'button', onclick: () => goTo(c.chart) }, c.title)),
         sourceIcon(c.title, KPI_KEYS[c.id] || [c.spark])),
       h('p', { class: 'muted' }, `${BASIS[id] || 'Daily average'}${late ? `, ${r.period}` : ''}`),
       h('p', { class: 'figure' }, `${money ? '$' : ''}${number(r.value, c.decimals)}${money ? 'bn' : c.unit === '%' ? '%' : ''}`,
         bare ? null : h('small', {}, ` ${c.unit}`)),
       changeLine(r.change),
-      h('div', { class: 'plot' }, sparkline(c.spark, size)),
-      size === 'main' ? h('p', { class: 'ends' }, h('span', {}, name(state.from)),
-        h('span', {}, `Lowest month ${number(Math.min(...seen))}, highest ${number(Math.max(...seen))}`), h('span', {}, name(state.to))) : null);
+      h('div', { class: 'plot' }, sparkline(c.spark, size), ...(size === 'main' ? extremes(c.spark) : [])),
+      size === 'main' ? h('p', { class: 'ends' }, h('span', {}, name(state.from)), h('span', {}, name(state.to))) : null);
   }
   const leadCard = ({ id, size, parts }) => h('article', { class: `card kpi kpi-${id}` }, metric(id, size),
     parts.length ? h('div', { class: 'parts-of' }, ...parts.map(p => metric(p, 'part'))) : null);
 
   // Insights and news share one panel: two tabs, each split into pages
   function feedCard() {
-    const card = h('article', { class: 'card feed' });
+    const card = h('article', { class: 'card feed', id: 'feed' });
     const draw = focus => {
       const isNews = state.tab === 'news', list = isNews ? news : window.RESULTS.alerts[state.to];
       const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
@@ -480,7 +511,7 @@
     const shown = all.slice(0, 14), rest = all.slice(14), restSum = rest.reduce((t, r) => t + r.value, 0);
     const share = v => `${number(100 * v / sum, 1)}%`;
     const scale = Math.max(all[0].value, restSum);
-    const row = (label, v, cls = '', extra = '') => h('div', { class: `bar ${cls}`, title: `${label}: ${number(v, 1)} kbd, ${share(v)} of the total${extra}` }, h('span', {}, label),
+    const row = (label, v, cls = '', extra = '') => h('div', { class: `bar ${cls}`, 'data-name': label, title: `${label}: ${number(v, 1)} kbd, ${share(v)} of the total${extra}` }, h('span', {}, label),
       h('div', { class: 'track' }, h('div', { class: 'fill', style: `width:${96 * v / scale}%` })), h('b', {}, number(v)));
     const place = v => 96 * v / scale, marks = [...Array(Math.floor(scale / 100) + 1).keys()].map(i => i * 100);
     const moves = compared ? [...rows].sort((a, b) => b.change - a.change) : [], up = moves[0], down = moves.at(-1);
@@ -501,6 +532,7 @@
       h('p', { class: 'muted note' }, `Headlines saved ${day(news.map(x => x.collected).sort().at(-1))}. Articles use their own sources, so their figures can differ from the dashboards.`));
   }
 
+  const DOC_PARTS = [['sources', 'Data sources'], ['sums', 'How figures are calculated'], ['compare', 'How periods are compared'], ['care', 'Data to treat with care']];
   function docsPage() {
     const block = (id, title, ...body) => h('section', { id: `doc-${id}`, class: 'doc', tabindex: -1 }, h('h2', {}, title), ...body);
     const cell = (label, cls, ...body) => h('div', { class: cls }, h('span', { class: 'cap' }, label), ...body);
@@ -570,7 +602,7 @@
     return h('aside', { class: 'card units', id: 'units', tabindex: -1, 'aria-labelledby': 'units-title' },
       h('h2', { id: 'units-title' }, 'Dictionary'),
       h('input', { type: 'search', id: 'units-search', placeholder: 'Search units and terms', 'aria-label': 'Search the dictionary', autocomplete: 'off', spellcheck: 'false',
-        oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearSearch(); } }),
+        oninput: e => searchTerms(e.target.value), onkeydown: e => { if (e.key === 'Escape') clearTerms(); } }),
       h('p', { class: 'muted', id: 'units-count', role: 'status' }),
       h('div', { id: 'units-list' },
         group('Units', true, units.map(([unit, name, definition, example]) => entry(unit, null, `${name} ${definition}`,
@@ -611,14 +643,14 @@
     $('units-count').textContent = !words.length ? '' : found ? `${found} ${found === 1 ? 'result' : 'results'}` : `Nothing matches “${text.trim()}”`;
     list.scrollTop = 0;
   }
-  function clearSearch() {
+  function clearTerms() {
     $('units-search').value = '';
     if ($('units-list').classList.contains('searching')) searchTerms('');
   }
 
   // Point out one unit in the panel
   function showUnit(unit) {
-    clearSearch();
+    clearTerms();
     $('units-list').querySelector('.found')?.classList.remove('found');
     const button = groupButtons()[0];
     if (button.getAttribute('aria-expanded') !== 'true') toggleGroup(button);
@@ -630,7 +662,7 @@
   }
 
   function chartCard(chart) {
-    if (chart.shares) return { card: splitCard(chart), mount() {} };
+    if (chart.yearSoFar) return gasCard(chart);
     const asTable = state.tables.has(chart.id);
     const month = h('span', { class: `month ${asTable ? 'covered' : ''}` });
     const keys = chart.terminals ? [] : chart.panels.flatMap(mainKeys);
@@ -659,9 +691,8 @@
     holder.append(...boxes);
     body.append(holder);
     const all = chart.panels.flatMap(p => p.keys);
-    if (months.some((m, i) => i >= state.from && i <= state.to && noteFor(all, i))) {
-      body.append(h('p', { class: 'muted marker' }, h('span', { class: 'diamond' }), 'Month with a data note. Hover over it to read more.'));
-    }
+    const marker = noteMarker(all);
+    if (marker) body.append(marker);
     return { card, mount() { // needs the card on the page, to measure its width
       chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart, i === chart.panels.length - 1)));
       updaters.push(i => { month.textContent = name(i ?? end); });
@@ -674,7 +705,7 @@
     const dates = t => t.replaceAll(' ', '\u00a0'); // break only after the dash
     const { title, detail, periods: [before, now], values } = chosen().connections[c.id][state.to];
     const moved = (v, d) => { const a = +v.toFixed(d); return `${a > 0 ? '+' : a < 0 ? '−' : ''}${number(Math.abs(a), d)}`; };
-    return h('article', { class: 'card connection' },
+    return h('article', { class: 'card connection', id: `link-${c.id}` },
       h('div', { class: 'head' }, h('div', {}, h('h3', {}, title), h('p', {}, detail)), sourceIcon(title, c.series, [c.basis, `What would change our mind: ${c.doubt}`])),
       h('table', {},
         h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'sr' }, 'Measure')), h('th', {}, dates(before)), h('th', {}, dates(now)), h('th', {}, 'Change'))),
@@ -691,23 +722,205 @@
     return cards;
   }
 
+  // --- Search ---------------------------------------------------------------
+  // While something is typed in the search bar, the results take the place of the page.
+  // search.js matches the words. Averages come from ask.js, so they follow the same rules.
+  const { figure, terminalFigure, ranked, span: spanName } = window.ASK;
+  const MEASURED = Object.keys(window.SEARCH.NAMES_FOR);
+  const HEADLINE = ['crude', 'exports', 'price', 'value', 'refinery', 'gas']; // for a date on its own
+  const MOST = 6; // figures shown before "Show all"
+
+  // Opening a result keeps the date searched for
+  function open(view, selector, period) {
+    if (period && period.to >= EARLIEST) {
+      const length = period.to - period.from + 1, span = periods.some(p => p.months === length) ? length : state.span;
+      Object.assign(state, { span, to: period.to, from: Math.max(0, period.to - span + 1) });
+    }
+    state.view = view;
+    if (selector) return pointOut(selector);
+    clearSearch();
+    setView(view);
+  }
+
+  function searchItems() {
+    const items = [], page = id => PAGE[id].title;
+    const card = (view, title, selector, words, where = page(view), more = {}) => items.push({ kind: 'card', title, words, where, ...more, go: p => open(view, selector, p) });
+    for (const g of PAGES) for (const p of g.items) card(p.id, p.title, null, 'page', 'Page');
+    for (const c of chosen().cards) card('all', c.title, `#metric-${c.id}`, series[c.spark].label);
+    card('all', 'Insights', '#feed', 'alerts urgent watch', page('all'));
+    for (const g of SECTIONS) {
+      for (const c of g.charts) {
+        const keys = c.terminals || c.yearSoFar ? [] : c.panels.flatMap(p => p.keys);
+        const title = c.yearSoFar ? `Gas output in ${gasYears[state.to].year}` : c.title;
+        card(g.page, title, `#chart-${c.id}`, c.terminals ? 'locations places fields' : c.yearSoFar ? 'year so far total monthly bcf' : keys.map(k => series[k].label).join(' '));
+        if (c.yearSoFar) card(g.page, 'Daily average by use', '#gas-daily', 'gas output split share');
+      }
+      for (const c of connections[g.page] || []) {
+        const now = chosen().connections[c.id][state.to];
+        if (now && !items.some(x => x.title === now.title)) card(g.page, now.title, `#link-${c.id}`, 'analysis', page(g.page), { claim: true });
+      }
+    }
+    for (const [id, title] of DOC_PARTS) card('docs', title, `#doc-${id}`, 'documentation');
+    for (const k of MEASURED) items.push({ kind: 'measure', key: k, title: window.ASK.label(k), words: `${series[k].label} ${window.SEARCH.NAMES_FOR[k]}` });
+    for (const [t] of ranked({ from: state.from, to: state.to })) items.push({ kind: 'place', title: t, words: `terminal ${window.SEARCH.places[t].join(' ')}` }); // largest first
+    const { units, terms } = window.DOCS;
+    for (const [term, full, text] of units) items.push({ kind: 'term', title: term, words: full, text, shown: `${full}. ${text}` });
+    for (const [term, , text] of terms) items.push({ kind: 'term', title: term, text, shown: text });
+    for (const x of news) items.push({ kind: 'news', title: x.title, words: `${x.publisher} ${x.topic}`, url: x.url, by: x.publisher, date: x.date });
+    return items;
+  }
+
+  // Every month in the data as one line, with the period in question shaded
+  function history(values, { from, to }) {
+    const svg = s('svg', { viewBox: '0 0 200 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const seen = values.filter(v => v != null), lo = Math.min(...seen), hi = Math.max(...seen);
+    const across = i => 4 + 192 * i / LAST, up = v => 36 - 32 * (v - lo) / (hi - lo || 1), half = 96 / LAST;
+    months.forEach((m, i) => { if (m.endsWith('-01')) s('line', { x1: across(i), x2: across(i), y1: -20, y2: 60, stroke: 'var(--grid)', 'vector-effect': 'non-scaling-stroke' }, svg); });
+    s('rect', { x: across(from) - half, width: across(to) - across(from) + 2 * half, y: -20, height: 80, class: 'chosen' }, svg);
+    let pen = 'M';
+    const d = values.map((v, i) => { if (v == null) { pen = 'M'; return ''; } const p = `${pen}${across(i).toFixed(1)},${up(v).toFixed(1)}`; pen = 'L'; return p; }).join('');
+    s('path', { d, fill: 'none', stroke: 'var(--c1)', 'stroke-width': 1.75, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, svg);
+    return h('div', { class: 'plot' }, svg);
+  }
+
+  // The same rule as the number cards: the same months a year earlier, or the period just before if longer
+  function before(p) {
+    const w = p.to - p.from + 1, lag = Math.max(12, w);
+    return p.from - lag < 0 ? null : { from: p.from - lag, to: p.to - lag };
+  }
+
+  function resultCard(title, go, p, value, unit, decimals, change, extra, values) {
+    const money = unit === 'US$bn' || unit === 'US$/bbl', tail = unit === 'US$bn' ? 'bn' : unit === '%' ? '%' : '', small = unit === 'US$/bbl' ? 'a barrel' : tail ? '' : unit;
+    const then = before(p);
+    return h('article', { class: 'card result' },
+      h('h3', {}, h('button', { type: 'button', class: 'hit', onclick: go }, title)),
+      h('p', { class: 'muted' }, `${spanName(p.from, p.to)}${unit === 'US$bn' ? ', total' : p.from === p.to || unit === '%' ? '' : ', average'}`),
+      value == null ? h('p', { class: 'figure none' }, 'Not published yet')
+        : h('p', { class: 'figure' }, `${money ? '$' : ''}${number(value, decimals)}${tail}`, small ? h('small', {}, ` ${small}`) : null),
+      value == null ? null : h('p', { class: 'change' }, ...(change ? [changeMark(change), ` from ${spanName(then.from, then.to)}`] : ['No earlier period to compare']), extra ? h('span', { class: 'extra' }, extra) : null),
+      history(values, p),
+      h('p', { class: 'ends' }, h('span', {}, name(0)), h('span', {}, name(LAST))));
+  }
+  function changeFrom(now, then, unit) {
+    if (now == null || !then) return null;
+    if (unit === '%') return { amount: now - then, unit: 'pp' };
+    return unit === 'kbd' && then < 50 ? { amount: now - then, unit: 'kbd' } : { amount: 100 * (now / then - 1), unit: '%' };
+  }
+
+  function measureCard(k, asked) {
+    const { unit, decimals, values } = series[k];
+    let p = asked || { from: state.from, to: state.to };
+    if (!asked) { // like the number cards, fall back to the latest months published
+      const end = Math.min(p.to, values.findLastIndex(v => v != null));
+      p = { from: Math.max(0, end - (p.to - p.from)), to: end };
+    }
+    const f = figure(k, p), shown = f ? { from: f.from, to: f.to } : p, then = f && before(shown);
+    const chart = window.ASK.CHART[k], view = SECTIONS.find(g => g.charts.some(c => c.id === chart)).page;
+    return resultCard(window.ASK.label(k), () => open(view, `#chart-${chart}`, asked), shown, f?.v, unit, decimals,
+      then && changeFrom(f.v, figure(k, then)?.v, unit), null, values);
+  }
+
+  function placeCard(t, asked) {
+    const p = asked || { from: state.from, to: state.to }, v = terminalFigure(t, p), then = before(p);
+    const all = ranked(p).filter(r => r[1] > 0), sum = all.reduce((n, r) => n + r[1], 0), rank = all.findIndex(r => r[0] === t) + 1;
+    const nth = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+    return resultCard(t, () => { open('oil', '#chart-terminals', asked); pointOutBar(t); }, p, v, 'kbd', v && v < 10 ? 1 : 0,
+      then && changeFrom(v, terminalFigure(t, then), 'kbd'),
+      v ? `${number(100 * v / sum, 1)}% of the national total, ${rank === 1 ? 'the largest' : `${nth(rank)} largest`} of ${all.length} terminals` : 'No output in this period', terminals.monthly[t]);
+  }
+  function pointOutBar(t) {
+    const bar = [...document.querySelectorAll('.bar')].find(b => b.dataset.name === t);
+    bar?.classList.add('found');
+  }
+
+  function resultsPage() {
+    const query = state.query.trim(), r = window.SEARCH.find(query, searchItems());
+    const dated = r.periods.length > 0, asked = dated ? r.periods.slice(0, 3) : [null];
+    if (dated) r.hits = r.hits.filter(x => !x.claim); // findings are about the period chosen above, not the date typed
+    const of = (...kinds) => r.hits.filter(x => kinds.includes(x.kind));
+    const onlyDate = dated && !r.words.length;
+    const figures = onlyDate ? HEADLINE.map(k => ({ kind: 'measure', key: k })) : of('measure', 'place');
+    const cards = figures.flatMap(x => asked.map(p => () => x.kind === 'place' ? placeCard(x.title, p) : measureCard(x.key, p)));
+    const shown = state.showAll ? cards : cards.slice(0, MOST);
+    const when = dated ? asked.map(p => spanName(p.from, p.to)).join(' and ') : '';
+    const row = (title, detail, props, tag = 'button') => h('li', {}, h(tag, { ...(tag === 'button' ? { type: 'button' } : {}), class: 'hit', ...props },
+      h('span', { class: 'text' }, h('span', { class: 'line' }, title), h('span', { class: 'muted' }, detail))));
+    const list = (title, rows) => rows.length ? h('article', { class: 'card hits' }, h('h3', {}, title), h('ul', {}, ...rows)) : null;
+
+    // Cards and pages to go straight to, first on the page
+    const jump = onlyDate ? ['all', 'oil', 'gas_view'].map(v => ({ title: `${PAGE[v].title} at ${spanName(asked[0].from, asked[0].to)}`, go: p => open(v, null, p) })) : of('card').slice(0, 8);
+    const places = jump.map(x => h('button', { type: 'button', class: 'hit', onclick: () => x.go(asked[0]) }, x.title, x.where ? h('span', { class: 'muted' }, x.where) : null));
+    const inMonths = x => asked.some(p => x.date.slice(0, 7) >= months[p.from] && x.date.slice(0, 7) <= months[p.to]);
+    const headlines = onlyDate ? news.filter(inMonths).map(x => ({ ...x, by: x.publisher })) : of('news');
+    const day = d => `${+d.slice(8)} ${NAMES[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+    const lists = [list('Dictionary', of('term').slice(0, 5).map(x => row(x.title, x.shown, { onclick: () => openTerm(x.title) }))),
+      list('News', headlines.slice(0, 5).map(x => row(x.title, `${x.by}, ${day(x.date)}`, { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, 'a')))].filter(Boolean);
+
+    const notesFor = [r.corrected ? `Nothing matches “${query}” exactly, so these are results for “${r.corrected}”.` : '',
+      r.outside ? `Some of those dates are outside the data, which runs from ${name(0)} to ${name(LAST)}.` : '',
+      r.missing ? `Not in this data: ${r.missing}.` : '',
+      r.loose && r.hits.length ? 'Nothing matches every word, so these match some of them.' : ''].filter(Boolean);
+    const count = cards.length + places.length + lists.length;
+    // Enter opens the best match. A card is preferred to a figure with the same name.
+    const best = onlyDate ? { ...jump[0], kind: 'card' } : r.hits.filter(x => x.kind !== 'news').sort((a, b) => b.score - a.score || (b.kind === 'card') - (a.kind === 'card'))[0];
+    // Figures are drawn best first, so the best figure is the first result on the page
+    state.enter = () => best?.kind === 'card' ? best.go(asked[0]) : best?.kind === 'term' ? openTerm(best.title) : board.querySelector('.result .hit')?.click();
+
+    const head = h('div', { class: 'results-head' },
+      h('div', { role: 'status' }, h('h2', {}, count ? `Results for “${query}”` : `Nothing found for “${query}”`),
+        ...notesFor.map(t => h('p', { class: 'muted' }, t)),
+        count && best ? h('p', { class: 'muted enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}`) : null,
+        count && figures.length ? h('p', { class: 'muted' }, dated ? `Figures are for ${when}, from your search.` : `Figures are for the period chosen above. Add a date to change it, such as “${r.corrected || query} 2024”.`) : null),
+      h('button', { type: 'button', class: 'ask-this', onclick: () => { if ($('ask').hidden) toggleAsk(true); ask(query); } }, 'Ask the data this'));
+    const tries = count ? null : h('div', { class: 'suggest' }, ...['Bonny', 'Gas flared 2025', 'March 2026', 'Export value', 'Condensate'].map(t => h('button', { type: 'button', onclick: () => { $('search-text').value = t; search(t); $('search-text').focus(); } }, t)));
+    return h('section', { class: 'results', 'aria-label': 'Search results' }, head, tries,
+      places.length ? h('div', { class: 'jump', role: 'group', 'aria-label': 'Go to' }, h('span', { class: 'muted' }, 'Go to'), ...places) : null,
+      shown.length ? h('div', { class: 'result-grid' }, ...shown.map(f => f())) : null,
+      cards.length > shown.length ? h('button', { type: 'button', class: 'show-all', onclick: () => { state.showAll = true; render(); board.querySelectorAll('.result .hit')[MOST]?.focus(); } }, `Show all ${cards.length} figures`) : null,
+      lists.length ? h('div', { class: 'result-lists' }, ...lists) : null);
+  }
+  const board = $('board');
+
+  function openTerm(term) {
+    open('docs', '#units');
+    $('units-search').value = term;
+    searchTerms(term);
+  }
+
+  function search(text) {
+    const was = !!state.query, now = !!text.trim();
+    if (!was && now) state.back = scrollY;
+    state.query = now ? text : '';
+    state.showAll = false;
+    if (was || now) render();
+    if (now) scrollTo({ top: 0, behavior: 'instant' });
+    else if (was) scrollTo({ top: state.back, behavior: 'instant' }); // back to where the reader was
+  }
+  function clearSearch() {
+    state.query = '';
+    $('search-text').value = '';
+    clearTimeout(typing);
+  }
+  let typing;
+
   // --- Page ---------------------------------------------------------------
   function render() {
     updaters = [];
-    const board = $('board'), mounts = [];
+    const mounts = [], searching = !!state.query;
     const parts = [];
-    if (state.view === 'all') {
+    if (searching) parts.push(resultsPage());
+    else if (state.view === 'all') {
       parts.push(h('section', { class: 'section top', 'aria-label': 'At a glance' },
         h('div', { class: 'kpis' }, ...LEADS.map(leadCard)), feedCard()));
     }
-    const shown = SECTIONS.filter(g => state.view === 'all' || state.view === g.page);
+    const shown = searching ? [] : SECTIONS.filter(g => state.view === 'all' || state.view === g.page);
     for (const g of shown) {
       const built = g.charts.map(chartCard);
       mounts.push(...built);
       parts.push(h('section', { class: 'section' }, h('h2', { class: shown.length > 1 ? '' : 'sr' }, g.title),
         h('div', { class: 'grid' }, ...built.flatMap((b, i) => [...connectionsBefore(g.charts[i]), b.card]))));
     }
-    const page = PAGE[state.view], timed = !page.page; // does the period change anything here?
+    const page = searching ? { title: 'Search' } : PAGE[state.view], timed = !page.page; // does the period change anything here?
     if (page.page) parts.push(page.page());
     board.replaceChildren(...parts);
     mounts.forEach(m => m.mount());
@@ -735,6 +948,7 @@
     render();
   }
   function setView(id) {
+    clearSearch();
     state.view = id;
     render();
     const top = $('board').offsetTop - $('toolbar').offsetHeight - 16; // back to the top of the new view
@@ -750,15 +964,16 @@
   function drawMenu() {
     const focused = document.activeElement?.dataset?.id;
     $('views').replaceChildren(...PAGES.map(g => h('div', { class: 'group' }, g.group ? h('p', { class: 'label' }, g.group) : null, ...g.items.map(p =>
-        h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view ? 'page' : 'false',
+        h('button', { type: 'button', class: 'item', 'data-id': p.id, title: p.title, 'aria-current': p.id === state.view && !state.query ? 'page' : 'false',
           onclick: () => { closeDrawer(); setView(p.id); } }, icon(p.icon), h('span', { class: 'label' }, p.title))))));
     if (focused) $('views').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  // Wide screens fold the sidebar down to icons; small screens slide it over the page
+  // Wide screens fold the sidebar down to icons; on small screens it is a panel over the page
   const small = matchMedia('(max-width: 900px)'), root = document.documentElement.classList;
   function menuState() {
     const open = small.matches ? root.contains('drawer') : !root.contains('folded');
+    document.querySelector('.content').inert = small.matches && open;
     $('menu').setAttribute('aria-expanded', open);
     $('menu').setAttribute('aria-label', open ? 'Collapse menu' : 'Open menu');
   }
@@ -770,20 +985,60 @@
   function recall(key) { try { return localStorage.getItem(key); } catch { return null; } }
   $('menu').append(icon('M3 4h14v12H3zM8 4v12'));
   if (recall('folded') === 'yes') root.add('folded');
+  // The transition is on only while folding, so nothing glides when the page loads or the window changes size
+  let moving;
   $('menu').addEventListener('click', () => {
     if (small.matches) {
       root.toggle('drawer');
-      if (root.contains('drawer')) $('views').querySelector('[aria-current="page"]').focus({ preventScroll: true });
-    } else remember('folded', root.toggle('folded') ? 'yes' : 'no');
+      if (root.contains('drawer')) $('views').querySelector('[aria-current="page"], .item').focus({ preventScroll: true });
+    } else {
+      root.add('moving');
+      clearTimeout(moving);
+      moving = setTimeout(() => root.remove('moving'), 320);
+      remember('folded', root.toggle('folded') ? 'yes' : 'no');
+    }
     menuState();
   });
-  $('shade').addEventListener('click', closeDrawer);
+  $('menu-close').append(icon('M5 5l10 10M15 5L5 15'));
+  $('menu-close').addEventListener('click', closeDrawer);
+  document.addEventListener('click', e => { if (!e.composedPath().some(x => x === $('side') || x === $('menu'))) closeDrawer(); });
   // The line under the top bar shows only once the page slides beneath it
   const scrolled = () => root.toggle('scrolled', scrollY > 4);
   addEventListener('scroll', scrolled, { passive: true });
   scrolled();
   small.addEventListener('change', () => { root.remove('drawer'); menuState(); });
   menuState();
+
+  // The search bar. Arrow keys move through the results, Enter opens the best one, Esc goes back.
+  $('search').querySelector('label').append(icon('M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM13 13l4 4'));
+  $('search-text').addEventListener('input', e => {
+    clearTimeout(typing);
+    typing = setTimeout(() => search(e.target.value), e.target.value ? 90 : 0);
+  });
+  $('search').addEventListener('submit', e => {
+    e.preventDefault();
+    clearTimeout(typing);
+    if (state.query !== $('search-text').value) search($('search-text').value);
+    if (state.query) { $('search-text').blur(); state.enter(); }
+  });
+  function moveThrough(e) {
+    if (!state.query) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('search-text').value = ''; search(''); return $('search-text').focus({ preventScroll: true }); }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    const all = [$('search-text'), ...board.querySelectorAll('.hit')], i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    all[Math.max(0, Math.min(all.length - 1, i + step))].focus();
+  }
+  $('search').addEventListener('keydown', moveThrough);
+  board.addEventListener('keydown', moveThrough);
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea')) return;
+    e.preventDefault();
+    $('search-text').focus();
+    $('search-text').select();
+  });
 
   // --- Ask the data ---------------------------------------------------------
   // ask.js works out the answers. This part only shows them.
@@ -792,7 +1047,7 @@
   function toggleAsk(open) {
     $('ask').hidden = !open;
     $('ask-open').setAttribute('aria-expanded', open);
-    (open ? $('ask-text') : $('ask-open')).focus({ preventScroll: true });
+    (open ? $('ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
   }
   function ask(question) {
     if (!question.trim()) return;
@@ -813,8 +1068,14 @@
     log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
   }
   const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
-  $('ask-open').append(icon('M3 4.5h14V14H9l-3.5 3v-3H3z'), h('span', {}, 'Ask the data'));
+  const STARS = 'M9.5 5.5c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z'
+    + 'M18 2c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5z'
+    + 'M18.5 16c.25 1.65.85 2.25 2.5 2.5-1.65.25-2.25.85-2.5 2.5-.25-1.65-.85-2.25-2.5-2.5 1.65-.25 2.25-.85 2.5-2.5z';
+  $('ask-open').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
   $('ask-open').addEventListener('click', () => toggleAsk($('ask').hidden));
+  // On small screens the button is in the menu instead
+  $('ask-side').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
+  $('ask-side').addEventListener('click', () => { closeDrawer(); toggleAsk(true); });
   $('ask').append(
     h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, 'Ask the data'),
       h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon('M5 5l10 10M15 5L5 15'))),
@@ -845,7 +1106,7 @@
 
   $('presets').append(...periods.map(p =>
     h('button', { type: 'button', 'data-n': p.months, ...(p.months > LAST ? { id: 'all-months', title: 'Every month in the data' } : {}), onclick: () => setPeriod(p.months, state.to) }, p.label)));
-  for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, i === LAST ? `${name(i)} (latest)` : name(i)));
+  for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
   // Settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
@@ -882,7 +1143,7 @@
     width = e.contentRect.width;
     clearTimeout(timer);
     // Only charts are drawn to fit the width. Redrawing other pages would reset what is open or typed there.
-    timer = setTimeout(() => { if (!PAGE[state.view].page) render(); }, 80);
+    timer = setTimeout(() => { if (!PAGE[state.view].page && !state.query) render(); }, 80);
   }).observe($('board'));
   render();
 })();
