@@ -68,10 +68,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .side-foot { position: relative; padding: 10px 10px 20px; border-top: 1px solid var(--menu-line); }
 .foot-row { display: flex; align-items: center; gap: 4px; }
 #ask-side, #menu-close { display: none; }
-:is(#ask-side, #ask-open) path { fill: currentColor; stroke: none; }
-#settings { flex: 1; min-width: 0; }
-#settings:hover { background: none; color: var(--accent); }
-#theme { width: 38px; flex: none; justify-content: center; padding: 6px 0; }
 .profile { gap: 10px; height: 40px; min-height: 0; margin-top: 10px; }
 .profile .muted { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .9px; text-transform: uppercase; }
 .profile .label { display: flex; flex-direction: column; line-height: 1.3; }
@@ -360,7 +356,7 @@ th:first-child, td:first-child, td.note, th.note { text-align: left; }
 
 .page { max-width: 860px; }
 
-.marker { margin-top: 8px; }
+.marker { margin-top: 8px; text-align: right; }
 .marker .diamond { margin: 0 8px 1px 3px; }
 
 /* Documentation */
@@ -456,13 +452,15 @@ main:has(.docs) { max-width: none; }
   main { padding-top: 4px; }
   .ask .ask-head { height: 64px; }
   #views { padding: 12px 0 16px; }
-  /* The name, group names, icons and account all start 20px in. Icon boxes start at 18px because the drawings sit 2px inside them */
+  /* Group names, icons and account all start 20px in. Icon boxes start at 18px because the drawings sit 2px inside them */
   .group p { padding: 20px 20px 6px; }
   #views .item { padding: 6px 20px 6px 18px; }
-  .brand { padding: 11px 10px 0 20px; border-bottom: 0; } /* midway between the top edge and the first item */
+  .brand { padding: 11px 0 0 42px; border-bottom: 0; } /* the logo is centred across the menu, and midway between the top edge and the first item */
   .side-foot { padding: 10px 0 20px; border-top: 0; }
   .side-foot .item { padding: 6px 20px 6px 18px; }
-  .side-foot #theme { position: absolute; top: 10px; left: 156px; width: 38px; padding: 6px 0; }
+  /* Help, settings and theme, ending where the line above them ends. Placed from the left, so they hold still while the sidebar folds */
+  .foot-row { gap: 8px; padding: 4px 0 4px 85px; }
+  .side-foot .foot-row .item { flex: none; width: 30px; min-height: 32px; padding: 0; justify-content: center; }
   .side-foot .profile { padding: 6px 10px 6px 20px; }
   .avatar { margin-left: 0; }
   .side-foot::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--menu-line); }
@@ -478,14 +476,15 @@ main:has(.docs) { max-width: none; }
   .side .label { opacity: 1; }
   .group p { position: relative; }
   .group p::after { content: ""; position: absolute; left: 12px; width: 30px; top: 27px; height: 1px; background: var(--menu-line); opacity: 0; }
-  .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #theme),
+  .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #help, #settings, #theme),
   .moving :is(.group p, .side-foot)::after, .moving .side-foot::before {
     transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, border-radius, opacity, visibility, color; }
   .folded .side { width: 54px; }
   .folded #views .item { width: calc(100% - 10px); margin: 0 5px; padding: 6px 13px; border-radius: 10px; } /* a rounded square around the icon */
   .folded .side-foot .profile { padding: 6px 7px; }
   .folded .side-foot::before { left: 12px; right: 12px; }
-  .folded #theme { opacity: 0; visibility: hidden; } /* only in the open sidebar */
+  .folded #settings { margin-left: -111px; } /* the one that stays, moved in line with the page icons */
+  .folded :is(#help, #theme) { opacity: 0; visibility: hidden; } /* only in the open sidebar */
   .folded .brand { padding: 11px 0 0 15px; }
   .folded .logo-window { width: 24px; } /* only the mark, which is the first 23px of the logo */
   .folded .side .label { opacity: 0; }
@@ -513,7 +512,7 @@ main:has(.docs) { max-width: none; }
   #views .item:is([data-id="news"], [data-id="docs"]) svg { width: 20px; height: 20px; }
   #views .item[aria-current="page"] { background: var(--accent-wash); }
   #views .item[aria-current="page"] svg { color: var(--accent); }
-  /* Ask, then one row: the account, settings and theme */
+  /* Ask, then one row: the account, help, settings and theme */
   .side-foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 0; border: 0; }
   .side .profile { order: 1; flex: 1; width: auto; height: 44px; margin: 12px 0 0; padding: 0 0 0 4px; font-size: 14px; }
   .avatar { margin-left: 0; background: var(--sunken); }
@@ -521,7 +520,6 @@ main:has(.docs) { max-width: none; }
   .side-foot > a.item { order: 3; }
   .side .foot-row .item { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .foot-row svg { width: 22px; height: 22px; }
-  #settings .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bar-row .ask-open { display: none; } /* it moves into the menu */
   /* The boxes stay 36px tall, with 10px clear above and below. What a finger can press is 44px tall */
   .bar-row { padding-block: 6px; }
@@ -593,12 +591,13 @@ main:has(.docs) { max-width: none; }
 .moves { margin-top: 8px; }
 
 /* Ask the data. The panel covers the right edge, or sits beside the charts on wide screens */
-.ask-open { display: flex; align-items: center; gap: 7px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ask-open { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 131px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ask-open:hover, .ask-open[aria-expanded="true"] { background: var(--sunken); }
 .ask { position: fixed; inset: 0 0 0 auto; z-index: 7; width: min(400px, 100vw); height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: 0 0 32px rgba(0, 0, 0, .14); }
 .ask-head { height: 53px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 18px; border-bottom: 1px solid var(--line); }
-.ask-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+.ask-head h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+.ask-head h2 svg { margin-left: -2px; } /* the drawing starts 2px inside its box, so this lines it up with the text below */
 .ask-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 .ask-log > * { flex: none; }
 .asked { align-self: flex-end; max-width: 85%; background: var(--accent-wash); border-radius: 12px; padding: 7px 12px; overflow-wrap: anywhere; }
@@ -616,8 +615,10 @@ main:has(.docs) { max-width: none; }
 .ask form { flex: none; display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
 .ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
 .ask form button { border: 0; border-radius: 10px; background: var(--accent); color: var(--surface); padding: 0 16px; font-weight: 600; }
-@media (min-width: 1500px) { .ask { position: sticky; top: 0; flex: none; box-shadow: none; } }
-@media (max-width: 1100px) { .ask-open { padding: 0 8px; } #start { display: none; } .ask-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1500px) { .app { overflow-x: clip; } /* the panel waits past the right edge while it slides */
+  .ask { position: sticky; inset: 0 auto auto; flex: none; box-shadow: none; }
+  .ask-head .menu { display: none; } } /* the button in the top bar closes it */
+@media (max-width: 1100px) { .ask-open { min-width: 0; padding: 0 8px; } #start { display: none; } .ask-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 </style>
 </head>
 <body>
@@ -630,7 +631,8 @@ main:has(.docs) { max-width: none; }
   <div class="side-foot">
     <button id="ask-side" type="button" aria-controls="ask"></button><!-- small screens only -->
     <div class="foot-row">
-      <button class="item" id="settings" type="button" title="Settings"></button>
+      <button class="item" id="help" type="button" title="Help center" aria-label="Help center"></button>
+      <button class="item" id="settings" type="button" title="Settings" aria-label="Settings"></button>
       <button class="item" id="theme" type="button"></button>
     </div>
     <div class="item profile" id="profile"></div>
@@ -1348,13 +1350,13 @@ window.DOCS = {
       { id: 'terminals', title: 'Production by terminal', terminals: true, cls: 'tall' },
       { id: 'refining', title: 'Refinery intake and crude imports', sub: `${UNITS.kbd}, same scale`, fine: true,
         panels: [
-          { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 105, scaleWith: ['refinery', 'imports'] },
+          { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] },
           { type: 'line', keys: ['imports'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] }] }] },
     { page: 'oil', title: 'Export earnings', charts: [
       { id: 'earnings', title: 'Export volume × price = export value', sub: 'Three measures on one timeline', cls: 'wide', fine: true,
         panels: [
-          { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 140 },
-          { type: 'line', keys: ['price'], colors: ['--c3'], height: 110 },
+          { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 160 },
+          { type: 'line', keys: ['price'], colors: ['--c3'], height: 130 },
           { type: 'bar', keys: ['value'], colors: ['--c3'], height: 140 }] }] },
     { page: 'gas_view', title: 'Natural Gas', charts: [
       { id: 'gas_split', yearSoFar: true, cls: 'wide',
@@ -1447,12 +1449,12 @@ window.DOCS = {
   // --- Chart panel --------------------------------------------------------
   // chart.range sets its own months, for a chart that doesn't follow the chosen period.
   // panel.values writes each month's figure above its bar, in place of the key.
-  function drawPanel(box, panel, chart, isLast) {
+  function drawPanel(box, panel, chart) {
     const { from, to } = chart.range || state, n = to - from + 1;
     const unit = series[panel.keys[0]].unit;
     const key = h('div', { class: 'key', style: panel.keyLines ? `min-height:${18 * panel.keyLines}px;align-content:flex-start` : '' });
-    const width = Math.max(box.clientWidth, 220), labelled = isLast || chart.split;
-    const top = panel.values ? 34 : 18, pad = 8, bottom = pad + (labelled ? 21 : 1); // pad: space between zero and the edge of the box
+    const width = Math.max(box.clientWidth, 220);
+    const top = panel.values ? 34 : 18, pad = 8, bottom = pad + 21; // pad: space between zero and the edge of the box. The months go below it
     const left = 46, right = 1, inset = 6, height = panel.height + 16, base = height - bottom;
     const band = (width - left - right - 2 * inset) / n;
     const x = i => left + inset + band * (i - from + .5);
@@ -1479,14 +1481,13 @@ window.DOCS = {
       const d = step % 1 ? (step * 10 % 1 ? 2 : 1) : 0;
       t.textContent = unit.startsWith('US$') ? `$${number(v, d)}${unit === 'US$bn' ? 'bn' : ''}` : unit === '%' ? `${number(v, d)}%` : number(v, d);
     }
-    if (labelled) {
-      const every = panel.values ? 1 : n > 18 ? 12 : n > 8 ? 3 : 1;
-      for (const i of range) {
-        const m = +months[i].slice(5) - 1;
-        if (m % every) continue;
-        const t = s('text', { x: x(i), y: height - 4, 'text-anchor': 'middle' }, svg);
-        t.textContent = every === 12 ? months[i].slice(0, 4) : panel.values ? (band < 28 ? NAMES[m][0] : NAMES[m]) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
-      }
+    const every = panel.values ? 1 : n > 18 ? 12 : n > 8 ? 3 : 1;
+    for (const i of range) {
+      const m = +months[i].slice(5) - 1;
+      if (m % every) continue;
+      const edge = x(i) + 20 > width; // the last month on a phone, which would be cut off
+      const t = s('text', { x: edge ? width : x(i), y: height - 4, 'text-anchor': edge ? 'end' : 'middle' }, svg);
+      t.textContent = every === 12 ? months[i].slice(0, 4) : panel.values ? (band < 28 ? NAMES[m][0] : NAMES[m]) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
     }
 
     // Runs of months with data, so gaps stay gaps
@@ -1705,7 +1706,7 @@ window.DOCS = {
           h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`))))),
       h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
         h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
-    return { card, mount() { updaters.push(drawPanel(box, chart.panels[0], { ...chart, range: year }, true)); } };
+    return { card, mount() { updaters.push(drawPanel(box, chart.panels[0], { ...chart, range: year })); } };
   }
 
   // A few parts of one total, for the same period as the number cards
@@ -2027,7 +2028,7 @@ window.DOCS = {
     const marker = noteMarker(all);
     if (marker) body.append(marker);
     return { card, mount() { // needs the card on the page, to measure its width
-      chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart, i === chart.panels.length - 1)));
+      chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart)));
       updaters.push(i => { month.textContent = name(i ?? end); });
     } };
   }
@@ -2204,7 +2205,7 @@ window.DOCS = {
         ...notesFor.map(t => h('p', { class: 'muted' }, t)),
         count ? h('p', { class: 'muted' }, best ? h('span', { class: 'enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}. `) : null,
           figures.length ? (dated ? `Figures are for ${when}, from your search.` : `Figures are for the selected period unless you add a date to the query, for example “${r.corrected || query} 2024”.`) : null) : null),
-      h('button', { type: 'button', class: 'ask-this', onclick: () => { if ($('ask').hidden) toggleAsk(true); ask(query); } }, 'Ask the data this'));
+      h('button', { type: 'button', class: 'ask-this', onclick: () => { if (!asking) toggleAsk(true); ask(query); } }, 'Ask the data this'));
     const tries = count ? null : h('div', { class: 'suggest' }, ...['Bonny', 'Gas flared 2025', 'March 2026', 'Export value', 'Condensate'].map(t => h('button', { type: 'button', onclick: () => { $('search-text').value = t; search(t); $('search-text').focus(); } }, t)));
     return h('section', { class: 'results', 'aria-label': 'Search results' }, head, tries,
       places.length ? h('div', { class: 'jump', role: 'group', 'aria-label': 'Go to' }, h('span', { class: 'muted' }, 'Go to'), ...places) : null,
@@ -2376,10 +2377,32 @@ window.DOCS = {
   // --- Ask the data ---------------------------------------------------------
   // ask.js works out the answers. This part only shows them.
   const beside = matchMedia('(min-width: 1500px)'); // wide enough for the panel to sit next to the charts
+  const BUBBLE = 'M3 4.5h14V14H9l-3.5 3v-3H3z', CROSS = 'M5 5l10 10M15 5L5 15';
   let memory = null;
-  function toggleAsk(open) {
-    $('ask').hidden = !open;
+  // While the panel is open, the button in the top bar closes it
+  function askButton(open) {
+    $('ask-open').replaceChildren(icon(open ? CROSS : BUBBLE), h('span', {}, open ? 'Close' : 'Ask the data'));
     $('ask-open').setAttribute('aria-expanded', open);
+  }
+  // The panel slides in and out like the sidebar. Beside the charts, the page makes room as it comes; elsewhere it
+  // glides over the page. It is hidden only once it has left, and a click halfway turns it round from where it is.
+  let asking = false, slide = null;
+  function slideAsk(open) {
+    const panel = $('ask'), away = panel.hidden;
+    panel.hidden = false;
+    panel.inert = !open;
+    const now = getComputedStyle(panel), property = beside.matches ? 'marginRight' : 'transform';
+    const out = beside.matches ? `-${panel.offsetWidth}px` : 'translateX(100%)', shown = beside.matches ? '0px' : 'none';
+    const start = away ? out : now[property];
+    slide?.cancel();
+    slide = panel.animate({ [property]: [start, open ? shown : out] },
+      { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'forwards' });
+    slide.onfinish = () => { panel.hidden = !open; slide.cancel(); slide = null; };
+  }
+  function toggleAsk(open) {
+    if (open !== asking) slideAsk(open);
+    asking = open;
+    askButton(open);
     (open ? $('ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
   }
   function ask(question) {
@@ -2401,17 +2424,14 @@ window.DOCS = {
     log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
   }
   const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
-  const STARS = 'M9.5 5.5c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z'
-    + 'M18 2c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5z'
-    + 'M18.5 16c.25 1.65.85 2.25 2.5 2.5-1.65.25-2.25.85-2.5 2.5-.25-1.65-.85-2.25-2.5-2.5 1.65-.25 2.25-.85 2.5-2.5z';
-  $('ask-open').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
-  $('ask-open').addEventListener('click', () => toggleAsk($('ask').hidden));
+  askButton(false);
+  $('ask-open').addEventListener('click', () => toggleAsk(!asking));
   // On small screens the button is in the menu instead
-  $('ask-side').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
+  $('ask-side').append(icon(BUBBLE), h('span', {}, 'Ask the data'));
   $('ask-side').addEventListener('click', () => { closeDrawer(); toggleAsk(true); });
   $('ask').append(
-    h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, 'Ask the data'),
-      h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon('M5 5l10 10M15 5L5 15'))),
+    h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, icon(BUBBLE), 'Ask the data'),
+      h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon(CROSS))),
     h('div', { class: 'ask-log', id: 'ask-log', role: 'log', 'aria-label': 'Answers', tabindex: 0 },
       h('div', { class: 'reply' }, h('p', {}, 'Ask about the oil and gas figures on this dashboard. Every answer is looked up in its data.'), suggestions())),
     h('form', { onsubmit: e => { e.preventDefault(); ask($('ask-text').value); $('ask-text').value = ''; } },
@@ -2442,7 +2462,7 @@ window.DOCS = {
   for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
-  // Settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
+  // Help, settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
   const GEAR = 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
   // The button shows the theme it switches to
   const THEME_ICON = {
@@ -2458,7 +2478,10 @@ window.DOCS = {
     $('theme').title = label;
     $('theme').setAttribute('aria-label', label);
   }
-  $('settings').append(icon(GEAR, 24), h('span', { class: 'label' }, 'Settings')); // there is no settings page yet
+  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01';
+  // There is no help or settings page yet
+  $('help').append(icon(QUESTION, 24));
+  $('settings').append(icon(GEAR, 24));
   $('theme').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     // Going back to the system's own theme follows the system again. The sign-in page shares this key.

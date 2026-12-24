@@ -53,10 +53,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .side-foot { position: relative; padding: 10px 10px 20px; border-top: 1px solid var(--menu-line); }
 .foot-row { display: flex; align-items: center; gap: 4px; }
 #ask-side, #menu-close { display: none; }
-:is(#ask-side, #ask-open) path { fill: currentColor; stroke: none; }
-#settings { flex: 1; min-width: 0; }
-#settings:hover { background: none; color: var(--accent); }
-#theme { width: 38px; flex: none; justify-content: center; padding: 6px 0; }
 .profile { gap: 10px; height: 40px; min-height: 0; margin-top: 10px; }
 .profile .muted { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .9px; text-transform: uppercase; }
 .profile .label { display: flex; flex-direction: column; line-height: 1.3; }
@@ -345,7 +341,7 @@ th:first-child, td:first-child, td.note, th.note { text-align: left; }
 
 .page { max-width: 860px; }
 
-.marker { margin-top: 8px; }
+.marker { margin-top: 8px; text-align: right; }
 .marker .diamond { margin: 0 8px 1px 3px; }
 
 /* Documentation */
@@ -441,13 +437,15 @@ main:has(.docs) { max-width: none; }
   main { padding-top: 4px; }
   .ask .ask-head { height: 64px; }
   #views { padding: 12px 0 16px; }
-  /* The name, group names, icons and account all start 20px in. Icon boxes start at 18px because the drawings sit 2px inside them */
+  /* Group names, icons and account all start 20px in. Icon boxes start at 18px because the drawings sit 2px inside them */
   .group p { padding: 20px 20px 6px; }
   #views .item { padding: 6px 20px 6px 18px; }
-  .brand { padding: 11px 10px 0 20px; border-bottom: 0; } /* midway between the top edge and the first item */
+  .brand { padding: 11px 0 0 42px; border-bottom: 0; } /* the logo is centred across the menu, and midway between the top edge and the first item */
   .side-foot { padding: 10px 0 20px; border-top: 0; }
   .side-foot .item { padding: 6px 20px 6px 18px; }
-  .side-foot #theme { position: absolute; top: 10px; left: 156px; width: 38px; padding: 6px 0; }
+  /* Help, settings and theme, ending where the line above them ends. Placed from the left, so they hold still while the sidebar folds */
+  .foot-row { gap: 8px; padding: 4px 0 4px 85px; }
+  .side-foot .foot-row .item { flex: none; width: 30px; min-height: 32px; padding: 0; justify-content: center; }
   .side-foot .profile { padding: 6px 10px 6px 20px; }
   .avatar { margin-left: 0; }
   .side-foot::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--menu-line); }
@@ -463,14 +461,15 @@ main:has(.docs) { max-width: none; }
   .side .label { opacity: 1; }
   .group p { position: relative; }
   .group p::after { content: ""; position: absolute; left: 12px; width: 30px; top: 27px; height: 1px; background: var(--menu-line); opacity: 0; }
-  .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #theme),
+  .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #help, #settings, #theme),
   .moving :is(.group p, .side-foot)::after, .moving .side-foot::before {
     transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, border-radius, opacity, visibility, color; }
   .folded .side { width: 54px; }
   .folded #views .item { width: calc(100% - 10px); margin: 0 5px; padding: 6px 13px; border-radius: 10px; } /* a rounded square around the icon */
   .folded .side-foot .profile { padding: 6px 7px; }
   .folded .side-foot::before { left: 12px; right: 12px; }
-  .folded #theme { opacity: 0; visibility: hidden; } /* only in the open sidebar */
+  .folded #settings { margin-left: -111px; } /* the one that stays, moved in line with the page icons */
+  .folded :is(#help, #theme) { opacity: 0; visibility: hidden; } /* only in the open sidebar */
   .folded .brand { padding: 11px 0 0 15px; }
   .folded .logo-window { width: 24px; } /* only the mark, which is the first 23px of the logo */
   .folded .side .label { opacity: 0; }
@@ -498,7 +497,7 @@ main:has(.docs) { max-width: none; }
   #views .item:is([data-id="news"], [data-id="docs"]) svg { width: 20px; height: 20px; }
   #views .item[aria-current="page"] { background: var(--accent-wash); }
   #views .item[aria-current="page"] svg { color: var(--accent); }
-  /* Ask, then one row: the account, settings and theme */
+  /* Ask, then one row: the account, help, settings and theme */
   .side-foot { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0 0; border: 0; }
   .side .profile { order: 1; flex: 1; width: auto; height: 44px; margin: 12px 0 0; padding: 0 0 0 4px; font-size: 14px; }
   .avatar { margin-left: 0; background: var(--sunken); }
@@ -506,7 +505,6 @@ main:has(.docs) { max-width: none; }
   .side-foot > a.item { order: 3; }
   .side .foot-row .item { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .foot-row svg { width: 22px; height: 22px; }
-  #settings .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bar-row .ask-open { display: none; } /* it moves into the menu */
   /* The boxes stay 36px tall, with 10px clear above and below. What a finger can press is 44px tall */
   .bar-row { padding-block: 6px; }
@@ -578,12 +576,13 @@ main:has(.docs) { max-width: none; }
 .moves { margin-top: 8px; }
 
 /* Ask the data. The panel covers the right edge, or sits beside the charts on wide screens */
-.ask-open { display: flex; align-items: center; gap: 7px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ask-open { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 131px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ask-open:hover, .ask-open[aria-expanded="true"] { background: var(--sunken); }
 .ask { position: fixed; inset: 0 0 0 auto; z-index: 7; width: min(400px, 100vw); height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: 0 0 32px rgba(0, 0, 0, .14); }
 .ask-head { height: 53px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 18px; border-bottom: 1px solid var(--line); }
-.ask-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+.ask-head h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+.ask-head h2 svg { margin-left: -2px; } /* the drawing starts 2px inside its box, so this lines it up with the text below */
 .ask-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 .ask-log > * { flex: none; }
 .asked { align-self: flex-end; max-width: 85%; background: var(--accent-wash); border-radius: 12px; padding: 7px 12px; overflow-wrap: anywhere; }
@@ -601,5 +600,7 @@ main:has(.docs) { max-width: none; }
 .ask form { flex: none; display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
 .ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
 .ask form button { border: 0; border-radius: 10px; background: var(--accent); color: var(--surface); padding: 0 16px; font-weight: 600; }
-@media (min-width: 1500px) { .ask { position: sticky; top: 0; flex: none; box-shadow: none; } }
-@media (max-width: 1100px) { .ask-open { padding: 0 8px; } #start { display: none; } .ask-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1500px) { .app { overflow-x: clip; } /* the panel waits past the right edge while it slides */
+  .ask { position: sticky; inset: 0 auto auto; flex: none; box-shadow: none; }
+  .ask-head .menu { display: none; } } /* the button in the top bar closes it */
+@media (max-width: 1100px) { .ask-open { min-width: 0; padding: 0 8px; } #start { display: none; } .ask-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

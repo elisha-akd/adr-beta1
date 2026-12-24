@@ -32,6 +32,7 @@
   </div>
   <svg class="login-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="lock-open" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 7.6-1.7M12 15v2"/></symbol>
     <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15Z"/></symbol>
     <symbol id="portrait" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></symbol>
@@ -41,29 +42,31 @@
   <button class="login-icon-button login-theme" id="login-theme" type="button" aria-label="Switch to dark mode"><svg><use href="#moon"/></svg></button>
   <main class="login-main">
     <section class="login-access" aria-label="Sign in">
-      <form id="username-form" class="login-form">
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text" value="jiggy.bola" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="username-error">
-        <p class="login-error" id="username-error" role="alert" hidden></p>
-        <button class="login-primary" type="submit">Continue</button>
-      </form>
-      <div id="password-panel" hidden>
-        <div class="login-identity">
-          <span class="login-portrait" aria-hidden="true"><svg><use href="#portrait"/></svg></span>
-          <div class="login-profile-details"><h1 id="profile-name">Jiggy Bola</h1><p id="profile-role">Presidency</p></div>
-          <button class="login-icon-button" id="change-account" type="button" aria-label="Change username"><svg><use href="#edit"/></svg></button>
+      <form id="login-form" class="login-form" novalidate>
+        <div class="login-station" id="account-station">
+          <span class="login-node" aria-hidden="true"><svg><use href="#portrait"/></svg></span>
+          <div class="login-entry" id="username-entry">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" value="jiggy.bola" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="username-error">
+          </div>
+          <div class="login-entry login-profile" id="profile-entry" hidden>
+            <p id="profile-role">Presidency</p>
+            <h1 id="profile-name">Jiggy Bola</h1>
+            <button class="login-icon-button" id="change-account" type="button" aria-label="Change username"><svg><use href="#edit"/></svg></button>
+          </div>
+          <p class="login-error" id="username-error" role="alert" hidden></p>
         </div>
-        <form id="password-form" class="login-form">
-          <label for="password">Password</label>
-          <div class="login-password-input">
-            <svg class="login-input-lock"><use href="#lock"/></svg>
-            <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-error">
-            <button class="login-icon-button" id="password-toggle" type="button" aria-label="Show password" aria-pressed="false"><svg><use href="#eye"/></svg></button>
+        <div class="login-station" id="password-station">
+          <span class="login-node" aria-hidden="true"><svg><use id="password-lock" href="#lock"/></svg></span>
+          <div class="login-entry">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required disabled aria-describedby="password-error">
+            <button class="login-icon-button" id="password-toggle" type="button" aria-label="Show password" aria-pressed="false" hidden><svg><use href="#eye"/></svg></button>
           </div>
           <p class="login-error" id="password-error" role="alert" hidden></p>
-          <button class="login-primary" id="sign-in" type="submit">Sign in</button>
-        </form>
-      </div>
+        </div>
+        <button class="login-primary" id="sign-in" type="submit">Continue</button>
+      </form>
       <noscript><p>Enable JavaScript to sign in.</p></noscript>
     </section>
     <div class="login-art">
