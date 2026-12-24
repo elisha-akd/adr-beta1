@@ -15,13 +15,13 @@
       { id: 'terminals', title: 'Production by terminal', terminals: true, cls: 'tall' },
       { id: 'refining', title: 'Refinery intake and crude imports', sub: `${UNITS.kbd}, same scale`, fine: true,
         panels: [
-          { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 105, scaleWith: ['refinery', 'imports'] },
+          { type: 'line', keys: ['refinery'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] },
           { type: 'line', keys: ['imports'], colors: ['--c1'], height: 120, scaleWith: ['refinery', 'imports'] }] }] },
     { page: 'oil', title: 'Export earnings', charts: [
       { id: 'earnings', title: 'Export volume × price = export value', sub: 'Three measures on one timeline', cls: 'wide', fine: true,
         panels: [
-          { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 140 },
-          { type: 'line', keys: ['price'], colors: ['--c3'], height: 110 },
+          { type: 'bar', keys: ['exports', 'exports_3m'], colors: ['--c1', '--c1'], height: 160 },
+          { type: 'line', keys: ['price'], colors: ['--c3'], height: 130 },
           { type: 'bar', keys: ['value'], colors: ['--c3'], height: 140 }] }] },
     { page: 'gas_view', title: 'Natural Gas', charts: [
       { id: 'gas_split', yearSoFar: true, cls: 'wide',
@@ -114,12 +114,12 @@
   // --- Chart panel --------------------------------------------------------
   // chart.range sets its own months, for a chart that doesn't follow the chosen period.
   // panel.values writes each month's figure above its bar, in place of the key.
-  function drawPanel(box, panel, chart, isLast) {
+  function drawPanel(box, panel, chart) {
     const { from, to } = chart.range || state, n = to - from + 1;
     const unit = series[panel.keys[0]].unit;
     const key = h('div', { class: 'key', style: panel.keyLines ? `min-height:${18 * panel.keyLines}px;align-content:flex-start` : '' });
-    const width = Math.max(box.clientWidth, 220), labelled = isLast || chart.split;
-    const top = panel.values ? 34 : 18, pad = 8, bottom = pad + (labelled ? 21 : 1); // pad: space between zero and the edge of the box
+    const width = Math.max(box.clientWidth, 220);
+    const top = panel.values ? 34 : 18, pad = 8, bottom = pad + 21; // pad: space between zero and the edge of the box. The months go below it
     const left = 46, right = 1, inset = 6, height = panel.height + 16, base = height - bottom;
     const band = (width - left - right - 2 * inset) / n;
     const x = i => left + inset + band * (i - from + .5);
@@ -146,14 +146,13 @@
       const d = step % 1 ? (step * 10 % 1 ? 2 : 1) : 0;
       t.textContent = unit.startsWith('US$') ? `$${number(v, d)}${unit === 'US$bn' ? 'bn' : ''}` : unit === '%' ? `${number(v, d)}%` : number(v, d);
     }
-    if (labelled) {
-      const every = panel.values ? 1 : n > 18 ? 12 : n > 8 ? 3 : 1;
-      for (const i of range) {
-        const m = +months[i].slice(5) - 1;
-        if (m % every) continue;
-        const t = s('text', { x: x(i), y: height - 4, 'text-anchor': 'middle' }, svg);
-        t.textContent = every === 12 ? months[i].slice(0, 4) : panel.values ? (band < 28 ? NAMES[m][0] : NAMES[m]) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
-      }
+    const every = panel.values ? 1 : n > 18 ? 12 : n > 8 ? 3 : 1;
+    for (const i of range) {
+      const m = +months[i].slice(5) - 1;
+      if (m % every) continue;
+      const edge = x(i) + 20 > width; // the last month on a phone, which would be cut off
+      const t = s('text', { x: edge ? width : x(i), y: height - 4, 'text-anchor': edge ? 'end' : 'middle' }, svg);
+      t.textContent = every === 12 ? months[i].slice(0, 4) : panel.values ? (band < 28 ? NAMES[m][0] : NAMES[m]) : `${NAMES[m]} ’${months[i].slice(2, 4)}`;
     }
 
     // Runs of months with data, so gaps stay gaps
@@ -372,7 +371,7 @@
           h('b', {}, `${number(p.share, 1)}%`), h('span', { class: 'muted' }, `${number(p.value)} mmscfd`))))),
       h('div', { class: 'plot whole', 'aria-hidden': 'true' }, ...parts.filter(p => p.value > 0).map(p =>
         h('div', { style: `flex-grow:${p.share};background:${color(p)}` }))));
-    return { card, mount() { updaters.push(drawPanel(box, chart.panels[0], { ...chart, range: year }, true)); } };
+    return { card, mount() { updaters.push(drawPanel(box, chart.panels[0], { ...chart, range: year })); } };
   }
 
   // A few parts of one total, for the same period as the number cards
@@ -694,7 +693,7 @@
     const marker = noteMarker(all);
     if (marker) body.append(marker);
     return { card, mount() { // needs the card on the page, to measure its width
-      chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart, i === chart.panels.length - 1)));
+      chart.panels.forEach((p, i) => updaters.push(drawPanel(boxes[i], p, chart)));
       updaters.push(i => { month.textContent = name(i ?? end); });
     } };
   }
@@ -871,7 +870,7 @@
         ...notesFor.map(t => h('p', { class: 'muted' }, t)),
         count ? h('p', { class: 'muted' }, best ? h('span', { class: 'enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}. `) : null,
           figures.length ? (dated ? `Figures are for ${when}, from your search.` : `Figures are for the selected period unless you add a date to the query, for example “${r.corrected || query} 2024”.`) : null) : null),
-      h('button', { type: 'button', class: 'ask-this', onclick: () => { if ($('ask').hidden) toggleAsk(true); ask(query); } }, 'Ask the data this'));
+      h('button', { type: 'button', class: 'ask-this', onclick: () => { if (!asking) toggleAsk(true); ask(query); } }, 'Ask the data this'));
     const tries = count ? null : h('div', { class: 'suggest' }, ...['Bonny', 'Gas flared 2025', 'March 2026', 'Export value', 'Condensate'].map(t => h('button', { type: 'button', onclick: () => { $('search-text').value = t; search(t); $('search-text').focus(); } }, t)));
     return h('section', { class: 'results', 'aria-label': 'Search results' }, head, tries,
       places.length ? h('div', { class: 'jump', role: 'group', 'aria-label': 'Go to' }, h('span', { class: 'muted' }, 'Go to'), ...places) : null,
@@ -1043,10 +1042,32 @@
   // --- Ask the data ---------------------------------------------------------
   // ask.js works out the answers. This part only shows them.
   const beside = matchMedia('(min-width: 1500px)'); // wide enough for the panel to sit next to the charts
+  const BUBBLE = 'M3 4.5h14V14H9l-3.5 3v-3H3z', CROSS = 'M5 5l10 10M15 5L5 15';
   let memory = null;
-  function toggleAsk(open) {
-    $('ask').hidden = !open;
+  // While the panel is open, the button in the top bar closes it
+  function askButton(open) {
+    $('ask-open').replaceChildren(icon(open ? CROSS : BUBBLE), h('span', {}, open ? 'Close' : 'Ask the data'));
     $('ask-open').setAttribute('aria-expanded', open);
+  }
+  // The panel slides in and out like the sidebar. Beside the charts, the page makes room as it comes; elsewhere it
+  // glides over the page. It is hidden only once it has left, and a click halfway turns it round from where it is.
+  let asking = false, slide = null;
+  function slideAsk(open) {
+    const panel = $('ask'), away = panel.hidden;
+    panel.hidden = false;
+    panel.inert = !open;
+    const now = getComputedStyle(panel), property = beside.matches ? 'marginRight' : 'transform';
+    const out = beside.matches ? `-${panel.offsetWidth}px` : 'translateX(100%)', shown = beside.matches ? '0px' : 'none';
+    const start = away ? out : now[property];
+    slide?.cancel();
+    slide = panel.animate({ [property]: [start, open ? shown : out] },
+      { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'forwards' });
+    slide.onfinish = () => { panel.hidden = !open; slide.cancel(); slide = null; };
+  }
+  function toggleAsk(open) {
+    if (open !== asking) slideAsk(open);
+    asking = open;
+    askButton(open);
     (open ? $('ask-text') : small.matches ? $('menu') : $('ask-open')).focus({ preventScroll: true });
   }
   function ask(question) {
@@ -1068,17 +1089,14 @@
     log.scrollTop = asked.offsetTop - log.offsetTop - 12; // the start of the answer, even when it is long
   }
   const suggestions = () => h('div', { class: 'suggest' }, ...window.ASK.SUGGESTIONS.map(q => h('button', { type: 'button', onclick: () => { ask(q); $('ask-text').focus({ preventScroll: true }); } }, q)));
-  const STARS = 'M9.5 5.5c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z'
-    + 'M18 2c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5z'
-    + 'M18.5 16c.25 1.65.85 2.25 2.5 2.5-1.65.25-2.25.85-2.5 2.5-.25-1.65-.85-2.25-2.5-2.5 1.65-.25 2.25-.85 2.5-2.5z';
-  $('ask-open').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
-  $('ask-open').addEventListener('click', () => toggleAsk($('ask').hidden));
+  askButton(false);
+  $('ask-open').addEventListener('click', () => toggleAsk(!asking));
   // On small screens the button is in the menu instead
-  $('ask-side').append(icon(STARS, 24), h('span', {}, 'Ask the data'));
+  $('ask-side').append(icon(BUBBLE), h('span', {}, 'Ask the data'));
   $('ask-side').addEventListener('click', () => { closeDrawer(); toggleAsk(true); });
   $('ask').append(
-    h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, 'Ask the data'),
-      h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon('M5 5l10 10M15 5L5 15'))),
+    h('div', { class: 'ask-head' }, h('h2', { id: 'ask-title' }, icon(BUBBLE), 'Ask the data'),
+      h('button', { type: 'button', class: 'menu', 'aria-label': 'Close', onclick: () => toggleAsk(false) }, icon(CROSS))),
     h('div', { class: 'ask-log', id: 'ask-log', role: 'log', 'aria-label': 'Answers', tabindex: 0 },
       h('div', { class: 'reply' }, h('p', {}, 'Ask about the oil and gas figures on this dashboard. Every answer is looked up in its data.'), suggestions())),
     h('form', { onsubmit: e => { e.preventDefault(); ask($('ask-text').value); $('ask-text').value = ''; } },
@@ -1109,7 +1127,7 @@
   for (let i = LAST; i >= EARLIEST; i--) $('end').append(h('option', { value: i }, name(i)));
   $('end').addEventListener('change', e => setPeriod(state.span, +e.target.value));
 
-  // Settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
+  // Help, settings and theme. These icons are Lucide's, drawn on a 24-unit grid.
   const GEAR = 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
   // The button shows the theme it switches to
   const THEME_ICON = {
@@ -1125,7 +1143,10 @@
     $('theme').title = label;
     $('theme').setAttribute('aria-label', label);
   }
-  $('settings').append(icon(GEAR, 24), h('span', { class: 'label' }, 'Settings')); // there is no settings page yet
+  const QUESTION = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01';
+  // There is no help or settings page yet
+  $('help').append(icon(QUESTION, 24));
+  $('settings').append(icon(GEAR, 24));
   $('theme').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     // Going back to the system's own theme follows the system again. The sign-in page shares this key.
