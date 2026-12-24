@@ -41,15 +41,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :root[data-theme="dark"] .logo { filter: invert(1) hue-rotate(180deg); } /* the navy is too dark to read on a dark menu */
 #views { flex: 1; overflow-y: auto; padding: 14px 0 10px; display: flex; flex-direction: column; }
 #views .group:last-child { margin-top: auto; } /* Reference sits at the bottom */
-.group p { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); padding: 14px 18px 5px 24px; }
-.item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 8px 6px 14px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.group p { display: flex; align-items: center; gap: 10px; font-size: 10px; line-height: 16px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; white-space: nowrap; color: var(--ink-2); padding: 14px 18px 5px 24px; }
+.group p::before { content: ""; order: 1; flex: 1; height: 1px; background: var(--menu-line); } /* a line from the name to the edge */
+.item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 8px 6px 14px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .12s, color .12s; }
 .item svg { flex: none; }
-/* Pages are full-width rows, so the highlight runs from edge to edge */
-#views .item { padding: 6px 18px 6px 24px; border-radius: 0; }
+/* Pages are rounded rows set in from the menu's edges */
+#views .item { border-radius: 10px; }
 #views .item:focus-visible { outline-offset: -2px; }
 .item:not(.profile):hover { background: var(--menu-hover); color: var(--ink); }
-.item[aria-current="page"], .item[aria-current="page"]:hover { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
-.item[aria-current="page"] svg { color: var(--accent); }
+/* The open page looks like the chosen button in the top bar's switches, with its name and icon in the accent colour */
+.item[aria-current="page"], .item[aria-current="page"]:hover { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 1px var(--menu-line); }
+.item[aria-current="page"] path { fill: var(--accent-wash); }
 .side-foot { position: relative; padding: 10px 10px 20px; border-top: 1px solid var(--menu-line); }
 .foot-row { display: flex; align-items: center; gap: 4px; }
 #ask-side, #menu-close, #views #help-row { display: none; }
@@ -57,7 +59,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .profile .muted { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .9px; text-transform: uppercase; }
 .profile .label { display: flex; flex-direction: column; line-height: 1.3; }
 .profile b { color: var(--ink); font-weight: 600; }
-.avatar { width: 40px; height: 40px; margin-left: -11px; border-radius: 99px; background: var(--menu-hover); display: grid; place-items: center; flex: none; }
+.avatar { width: 40px; height: 40px; margin-left: -11px; border-radius: 99px; background: var(--surface); box-shadow: 0 0 0 1px var(--menu-line); display: grid; place-items: center; flex: none; }
 .avatar svg { width: 24px; height: 24px; }
 .menu { border: 0; background: none; border-radius: 10px; width: 36px; height: 36px; margin-left: -8px; padding: 0; display: grid; place-items: center; color: var(--ink-2); flex: none; }
 .menu:hover { background: var(--sunken); color: var(--ink); }
@@ -446,7 +448,7 @@ main:has(.docs) { max-width: none; }
   #views { padding: 12px 0 16px; }
   /* Group names, icons and account all start 20px in. Icon boxes start at 18px because the drawings sit 2px inside them */
   .group p { padding: 20px 20px 6px; }
-  #views .item { padding: 6px 20px 6px 18px; }
+  #views .item { width: calc(100% - 20px); min-height: 36px; margin: 2px 10px; padding: 6px 10px 6px 8px; border-radius: 8px; } /* as tall as the controls in the top bar */
   .brand { padding: 11px 0 0 42px; border-bottom: 0; } /* the logo is centred across the menu, and midway between the top edge and the first item */
   .side-foot { padding: 10px 0 20px; border-top: 0; }
   .side-foot .item { padding: 6px 20px 6px 18px; }
@@ -455,7 +457,8 @@ main:has(.docs) { max-width: none; }
   #theme { margin-left: 17px; }
   .side-foot .foot-row .item { flex: none; width: 30px; min-height: 32px; padding: 0; justify-content: center; }
   .side-foot .profile { padding: 6px 10px 6px 20px; }
-  .avatar { margin-left: 0; }
+  .avatar { width: 36px; height: 36px; margin-left: 0; }
+  .avatar svg { width: 20px; height: 20px; }
   .side-foot::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--menu-line); }
   .top-bar, .in-past .top-bar { background: var(--page); border-bottom: 0; }
   .scrolled .top-bar::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 1px; background: var(--line); }
@@ -463,18 +466,18 @@ main:has(.docs) { max-width: none; }
   #past { margin: 0 24px 8px; border: 1px solid var(--past-line); border-radius: 10px; }
   /* Folded, the sidebar closes over its words, and the icons stay where they are. Everything here changes by amounts
      that can glide, so the words fade and stay readable to screen readers */
-  .side { overflow: hidden; }
+  .side { overflow: hidden; box-shadow: inset -1px 0 var(--menu-line); }
   .side .item:focus-visible { outline-offset: -2px; } /* kept inside, where it isn't cut off */
   .logo-window { width: 120px; overflow: hidden; }
   .side .label { opacity: 1; }
   .group p { position: relative; }
   .group p::after { content: ""; position: absolute; left: 12px; width: 30px; top: 27px; height: 1px; background: var(--menu-line); opacity: 0; }
   .moving :is(.side, #views .item, .brand, .logo-window, .side .label, .group p, .side-foot .profile, #help, #settings, #theme),
-  .moving :is(.group p, .side-foot)::after, .moving .side-foot::before {
+  .moving :is(.group p, .side-foot)::after, .moving :is(.group p, .side-foot)::before {
     transition: .24s cubic-bezier(.3, 0, .1, 1); transition-property: width, max-width, padding, margin, left, right, border-radius, opacity, visibility, color; }
   .folded .side { width: 54px; }
-  .folded #views .item { width: calc(100% - 10px); margin: 0 5px; padding: 6px 13px; border-radius: 10px; } /* a rounded square around the icon */
-  .folded .side-foot .profile { padding: 6px 7px; }
+  .folded #views .item { width: calc(100% - 18px); margin: 2px 9px; padding: 6px 9px; } /* a rounded square around the icon */
+  .folded .side-foot .profile { padding: 6px 9px; }
   .folded .side-foot::before { left: 12px; right: 12px; }
   .folded #settings { margin-left: -94px; } /* the one that stays, moved in line with the page icons */
   .folded :is(#help, #theme) { opacity: 0; visibility: hidden; } /* only in the open sidebar */
@@ -484,6 +487,7 @@ main:has(.docs) { max-width: none; }
   /* Group names keep their height, with a line in place of the words */
   .folded .side .group p { opacity: 1; color: transparent; }
   .folded .group p::after { opacity: 1; }
+  .folded .group p::before { opacity: 0; }
 }
 @media (max-width: 1240px) { .top { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
@@ -499,7 +503,7 @@ main:has(.docs) { max-width: none; }
   #menu-close svg { width: 24px; height: 24px; }
   #views { flex: 1 0 auto; padding: 8px 0 16px; overflow: visible; }
   .group p { padding: 20px var(--edge) 6px; font-size: 12px; }
-  #views .item { min-height: 56px; padding: 0 var(--edge) 0 calc(var(--edge) - 2px); gap: 14px; font-size: 17px; }
+  #views .item { width: calc(100% - 2 * var(--edge) + 24px); min-height: 52px; margin: 2px calc(var(--edge) - 12px); padding: 0 12px 0 10px; gap: 14px; font-size: 17px; }
   #views .item svg { width: 22px; height: 22px; }
   :is(#views .item, .foot-row .item, #ask-side, #menu-close) { -webkit-tap-highlight-color: transparent; }
   .side :is(.item, #ask-side):active { background: var(--menu-hover); color: var(--ink); } /* shows a press at once */
@@ -518,7 +522,7 @@ main:has(.docs) { max-width: none; }
   @media (max-height: 670px) { /* short phones, to fit without scrolling. Nothing to press is under 48px */
     #views { padding: 4px 0 8px; }
     .group p { padding-block: 12px 4px; }
-    #views .item { min-height: 48px; }
+    #views .item { min-height: 48px; margin-block: 0; }
     .side-foot { padding-block: 14px; }
     .side .profile, .foot-row { margin-top: 12px; }
   }
