@@ -7,6 +7,7 @@ window.DOCS = {
     ['kbd', 'Thousand barrels a day', 'How fast oil is produced, moved or refined.', '1,000 kbd is 1 million barrels a day'],
     ['bbl', 'Barrel', 'The standard measure of oil.', '1 barrel is 42 US gallons, or about 159 litres'],
     ['mmscfd', 'Million standard cubic feet a day', 'How fast gas is produced or used. "MM" means million. "Standard" means at a fixed temperature and pressure.', '1,000 mmscfd is 1 billion cubic feet a day, or about 28 million cubic metres'],
+    ['bcf', 'Billion cubic feet', 'An amount of gas over a whole month or year, not per day.', '8,000 mmscfd for 31 days is 248 bcf'],
     ['US$/bbl', 'US dollars a barrel', 'The price of crude oil.', 'At 70 US$/bbl, 1,000 barrels cost $70,000'],
     ['US$bn', 'Billion US dollars', 'The value of exports over a whole period, not per day.', '$1bn is $1,000 million'],
     ['%', 'Per cent', 'A share of a total, or a change compared with an earlier period.', 'From 200 to 220 is up 10%'],

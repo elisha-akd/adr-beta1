@@ -22,6 +22,9 @@ as long as it writes the same structure:
     terminals      [[average for each terminal]], in the order of terminals.monthly
     connections    {id: [{title, detail, periods: [before, now], values: [[before, now]]} or None]}, None
                    where the claim does not hold or there is no earlier period
+  gas_years  [{year, from, to, period, total, change, against}], one per end month: gas produced
+             in bcf from January to the latest month published by then, against the same
+             months a year earlier. from and to are positions in months
   connections  {page: [{id, basis, doubt, rows, series}]}, what stays the same
              for each connection. Its rows are in the order of values
   alerts     [[{title, detail, urgent, chart, ...}]], one list per month, most serious first.
@@ -31,7 +34,7 @@ as long as it writes the same structure:
   terminals  {source, monthly: {terminal: values}}, crude and condensate in kbd, one value
              per month. Terminals with no output in any month are left out
 
-Every figure covers the whole chosen period. Up to one year is compared with the
+Every figure covers the whole chosen period, except gas_years. Up to one year is compared with the
 same months a year earlier; longer periods with the equal period just before.
 Averages are weighted by days in the month.
 """
@@ -150,6 +153,8 @@ add("value", "Export value", "US$bn",
 add("flared_share", "Flared share", "%",
     [None if val("gas", i) is None else 100 * val("flared", i) / val("gas", i)
      for i in range(n)], GAS, decimals=1)
+add("gas_volume", "Gas produced", "bcf",  # billion cubic feet in the month, not a daily rate
+    [None if val("gas", i) is None else val("gas", i) * days[i] / 1000 for i in range(n)], GAS, decimals=1)
 
 
 # Production by terminal: crude and condensate together, which adds up to total liquids
@@ -183,7 +188,7 @@ for i, r in enumerate(rows):
     if r["export_mismatch_flag"].lower() == "true":
         note(i, ["exports", "value"], "Reported figures for this month don't fully balance")
     if r["gas_provisional_flag"].lower() == "true":
-        note(i, ["gas", "associated", "nonassociated", "gas_exports", "domestic",
+        note(i, ["gas", "gas_volume", "associated", "nonassociated", "gas_exports", "domestic",
                  "field_use", "flared", "shrinkage", "flared_share"],
              "Provisional: NUPRC may revise this month")
 
@@ -397,6 +402,34 @@ periods = [{"months": w or n, "label": label, "compare": compare, **results_for(
            for w, label, compare in PERIODS]
 
 
+# --- Gas in the year so far -------------------------------------------------
+def gas_year(i):
+    while i >= 0 and val("gas_volume", i) is None:  # gas is published later than oil
+        i -= 1
+    if i < 0:
+        return None
+    count = int(months[i][5:])  # months since the start of the year
+
+    def total(end):
+        k = range(end - count + 1, end + 1)
+        return None if k[0] < 0 or any(val("gas_volume", j) is None for j in k) else sum(val("gas_volume", j) for j in k)
+
+    def span(end):
+        return name(months[end]) if count == 1 else month_span(end, count)
+
+    now, then = total(i), total(i - 12)
+    last_year = int(months[i][:4]) - 1
+    against = (str(last_year) if count == 12 else
+               f"the same {'month' if count == 1 else 'months'} in {last_year}")
+    if now is None:
+        raise ValueError(f"{months[i][:4]}: a month of gas output is missing before {name(months[i])}")
+    return {"year": months[i][:4], "from": i - count + 1, "to": i, "period": span(i), "total": round(now, 4),
+            "change": change(now, then, "ratio"), "against": None if then is None else against}
+
+
+gas_years = [gas_year(i) for i in range(n)]
+
+
 # --- Alerts ---------------------------------------------------------------
 # Fixed rules, checked for every month against the average of the 3 months before.
 # Each alert says what happened and what it means. Only those with a specific question to
@@ -529,7 +562,7 @@ def doc_sources():
     out = []
     for key, src in sources.items():
         own = [x for k, x in series.items() if x["sources"] == [key]
-               and k not in ("exports_3m", "flared_share", "liquids", "condensate")]
+               and k not in ("exports_3m", "flared_share", "gas_volume", "liquids", "condensate")]
         filled = [i for i in range(n) if own[0]["values"][i] is not None]
         out.append({"id": key, "supplies": [x["label"] for x in own], "unit": own[0]["unit"],
                     "covers": f"{name(months[filled[0]])} to {name(months[filled[-1]])}"})
@@ -620,6 +653,7 @@ results = {
     "series": series,
     "notes": notes,
     "periods": periods,
+    "gas_years": gas_years,
     "connections": connections,
     "alerts": [alerts_for(i) for i in range(n)],
     "news": news,
@@ -637,6 +671,7 @@ for tag, file, wrap in [
         ('<script src="results.js"></script>', "results.js", "script"),
         ('<script src="docs.js"></script>', "docs.js", "script"),
         ('<script src="ask.js"></script>', "ask.js", "script"),
+        ('<script src="search.js"></script>', "search.js", "script"),
         ('<script src="dashboard.js"></script>', "dashboard.js", "script")]:
     if tag not in page:
         raise ValueError(f"index.html no longer contains {tag}")

@@ -20,9 +20,11 @@
   <!-- A logo can go in front of the name -->
   <div class="brand"><span class="label">DATA REFINERY</span>
     <svg class="flag" viewBox="0 0 6 3" role="img" aria-label="Nigeria"><path fill="#fff" d="M0 0h6v3H0z"/><path fill="#008751" d="M0 0h2v3H0zM4 0h2v3H4z"/></svg>
+    <button class="menu" id="menu-close" type="button" aria-label="Close menu"></button><!-- small screens only -->
   </div>
   <nav id="views" aria-label="Pages"></nav>
   <div class="side-foot">
+    <button id="ask-side" type="button" aria-controls="ask"></button><!-- small screens only -->
     <div class="foot-row">
       <button class="item" id="settings" type="button" title="Settings"></button>
       <button class="item" id="theme" type="button"></button>
@@ -30,12 +32,16 @@
     <div class="item profile" id="profile"></div>
   </div>
 </aside>
-<div class="shade" id="shade"></div>
 <div class="content">
 <header class="top-bar" id="toolbar">
   <div class="bar-row">
     <button class="menu" id="menu" type="button" aria-controls="side"></button>
     <h1 id="page-title"></h1>
+    <form class="search" id="search" role="search">
+      <label for="search-text"></label>
+      <input type="search" id="search-text" placeholder="Search metrics, dates, terminals" aria-label="Search metrics, dates, terminals and cards" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <kbd title="Press / to search" aria-hidden="true">/</kbd>
+    </form>
     <div class="time" id="time">
       <div class="segment" id="presets" role="group" aria-label="Period shown"></div>
       <div class="period"><span id="start"></span><select id="end" aria-label="Last month shown"></select></div>
@@ -54,6 +60,7 @@
 <script src="results.js"></script>
 <script src="docs.js"></script>
 <script src="ask.js"></script>
+<script src="search.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

@@ -519,5 +519,6 @@
     return out;
   }
 
-  window.ASK = { answer, SUGGESTIONS };
+  // The rest is for the search bar, so both read dates and work out figures the same way
+  window.ASK = { answer, SUGGESTIONS, MISSING, TERMINALS, LAST, CHART, label, span, readPeriods, figure, terminalFigure, ranked };
 })();
