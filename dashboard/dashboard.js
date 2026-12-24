@@ -869,8 +869,8 @@
     const head = h('div', { class: 'results-head' },
       h('div', { role: 'status' }, h('h2', {}, count ? `Results for “${query}”` : `Nothing found for “${query}”`),
         ...notesFor.map(t => h('p', { class: 'muted' }, t)),
-        count && best ? h('p', { class: 'muted enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}`) : null,
-        count && figures.length ? h('p', { class: 'muted' }, dated ? `Figures are for ${when}, from your search.` : `Figures are for the period chosen above. Add a date to change it, such as “${r.corrected || query} 2024”.`) : null),
+        count ? h('p', { class: 'muted' }, best ? h('span', { class: 'enter' }, 'Press ', h('kbd', {}, 'Enter'), ` to open ${best.title}. `) : null,
+          figures.length ? (dated ? `Figures are for ${when}, from your search.` : `Figures are for the selected period unless you add a date to the query, for example “${r.corrected || query} 2024”.`) : null) : null),
       h('button', { type: 'button', class: 'ask-this', onclick: () => { if ($('ask').hidden) toggleAsk(true); ask(query); } }, 'Ask the data this'));
     const tries = count ? null : h('div', { class: 'suggest' }, ...['Bonny', 'Gas flared 2025', 'March 2026', 'Export value', 'Condensate'].map(t => h('button', { type: 'button', onclick: () => { $('search-text').value = t; search(t); $('search-text').focus(); } }, t)));
     return h('section', { class: 'results', 'aria-label': 'Search results' }, head, tries,
